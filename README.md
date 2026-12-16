@@ -6,7 +6,7 @@
 
 Auftragswerk ist ein Prototyp für das Malerhandwerk. Er verbindet Anfrage, Aufmaß, Angebotsentwurf, Freigabe und Einsatzplanung in einem Vorgang. Nachträge und Buchungen bleiben dem Auftrag zugeordnet.
 
-[Live-Demo starten](https://callmeludii.github.io/auftragswerk-demo/#demo) · [Fallstudie lesen](docs/fallstudie.md) · [Lokal starten](docs/lokal-starten.md) · [API-Dokumentation](docs/api.md)
+[Live-Demo starten](https://callmeludii.github.io/auftragswerk-demo/#demo) · [Fallstudie lesen](docs/fallstudie.md) · [Praxistest und Messprotokoll](docs/praxistest.md) · [Lokal starten](docs/lokal-starten.md) · [API-Dokumentation](docs/api.md)
 
 ## Einblick in die Live-Demo
 
@@ -33,6 +33,10 @@ Die Preise dienen ausschließlich der Vorführung. Die Browser-Demo nutzt **dies
 | [Browser-Demo](https://callmeludii.github.io/auftragswerk-demo/#demo) | Ein geführter Beispielvorgang mit Fehlerprobe, Kalkulation und JSON-Export |
 | [Lokale App](docs/lokal-starten.md) | Mehrere fiktive Auftragsstände in SQLite, Dashboard, Termine und Posteingang |
 | [Lokale API](docs/api.md) | Dokumentierte Endpunkte, Rollen und lesende Beispielaufrufe für Integrationen |
+
+## Geprüfter Praxisfall
+
+Für das fiktive Wohnzimmer-Angebot stimmen Handrechnung, Browser-Kalkulation und lokale API bei **845,79 € brutto** überein. Zwei weitere Varianten wurden mit einer unabhängigen Python-Rechnung verglichen. Fehlende Höhe und ein zu großer Flächenabzug wurden vor der Angebotserstellung abgefangen. [Praxistest mit Handrechnung, technischen Messwerten und Anleitung zur Wiederholung](docs/praxistest.md).
 
 ## Lokale Anwendung
 

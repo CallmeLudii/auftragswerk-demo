@@ -33,6 +33,10 @@ Ich habe die fachlichen Übergaben zwischen Aufmaß, Angebot, Freigabe und Einsa
 
 Die Tests decken die Angebotsregeln, Statuswechsel, Datenbankmigrationen, Rollen, Terminüberschneidungen, Import/Export und die dokumentierte API ab. Für ausgewählte Berechnungen und Datenformate gibt es Gegenrechnungen in Python. Diese Prüfungen beschreiben den Prototyp. Ein Einsatz bei Kunden und eingesparte Arbeitszeit sind in dieser Fallstudie nicht belegt.
 
+## Dokumentierter Praxisfall
+
+Das fiktive Wohnzimmer-Angebot liefert **845,79 € brutto**. Kern, Browser-Kalkulation und lokale API stimmen für drei Varianten mit der unabhängigen Gegenrechnung überein. Zwei fehlerhafte Aufmaße wurden zunächst gesperrt und ergaben nach der Korrektur das erwartete Angebot. Im [Praxistest](praxistest.md) stehen der Rechenweg, die technischen Messläufe und eine Vorlage für den späteren Vergleich der Bürozeit.
+
 ## Nächster Pilot
 
 Ein Pilot könnte mit einem Angebotstyp beginnen, beispielsweise Wände und Decke eines einzelnen Raums streichen. Dieselben Falltypen werden im bisherigen Ablauf und im Prototyp bearbeitet. Für jeden Fall werden drei Punkte festgehalten:
