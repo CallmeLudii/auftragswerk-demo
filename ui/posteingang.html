@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Auftragswerk: Posteingang</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <header class="kopf">
+    <span class="marke">Auftragswerk<small>Arbeitstitel</small></span>
+    <nav class="nav" aria-label="Bereiche">
+      <a href="/">Übersicht</a>
+      <a href="/posteingang.html" aria-current="page">Posteingang</a>
+      <a href="/termine.html">Terminplan</a>
+      <a href="/daten.html">Import/Export</a>
+    </nav>
+    <span class="platz"></span>
+    <span class="wer" id="wer"></span>
+    <button class="knopf" id="abmelden" type="button">Abmelden</button>
+  </header>
+  <main class="seite">
+    <div class="seitenkopf">
+      <h1>Posteingang</h1>
+      <span class="stand" id="anzahl" aria-live="polite"></span>
+      <span class="platz"></span>
+      <div class="werkzeuge" id="filter" role="group" aria-label="Filter"></div>
+    </div>
+    <div class="meldung fehler" id="fehler" role="alert" hidden></div>
+    <section class="karte">
+      <h2>Mail einfügen</h2>
+      <p class="klein">Für Mails, die nicht automatisch ankommen: Text oder ganze Mail (mit Von: und Betreff:) einfügen.</p>
+      <label class="nur-lesegeraet" for="neuText">Mailtext</label>
+      <textarea id="neuText" class="eingabe" rows="5" maxlength="500000"></textarea>
+      <div class="werkzeuge"><button class="knopf primaer" id="einfuegen" type="button">Einfügen und sortieren</button><span class="klein" id="einfuegenInfo" aria-live="polite"></span></div>
+    </section>
+    <div id="inhalt"><p class="leer">Wird geladen …</p></div>
+    <p class="hinweis">Die Sortierung folgt einer einfachen Wortliste (Annahme) und entscheidet nichts. Aus einer Mail wird erst eine Anfrage, wenn Du auf „Als Anfrage übernehmen“ klickst. Es werden nur Angaben übernommen, die in der Mail stehen.</p>
+  </main>
+  <script type="module" src="/posteingang.js"></script>
+</body>
+</html>

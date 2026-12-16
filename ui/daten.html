@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Auftragswerk: Import und Export</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <header class="kopf">
+    <span class="marke">Auftragswerk<small>Arbeitstitel</small></span>
+    <nav class="nav" aria-label="Bereiche">
+      <a href="/">Übersicht</a>
+      <a href="/posteingang.html">Posteingang</a>
+      <a href="/termine.html">Terminplan</a>
+      <a href="/daten.html" aria-current="page">Import/Export</a>
+    </nav>
+    <span class="platz"></span>
+    <span class="wer" id="wer"></span>
+    <button class="knopf" id="abmelden" type="button">Abmelden</button>
+  </header>
+  <main class="seite">
+    <div class="seitenkopf"><h1>Import und Export</h1></div>
+    <div class="meldung fehler" id="fehler" role="alert" hidden></div>
+    <section class="karte">
+      <h2>Export</h2>
+      <p class="klein">Die CSV-Dateien öffnen in Excel mit richtigen Umlauten. Der Gesamtexport enthält Personendaten und braucht die Rolle „buero“.</p>
+      <div class="werkzeuge">
+        <a class="knopf" href="/api/v1/export/buchungen.csv" download="buchungen.csv">Buchungen (CSV)</a>
+        <a class="knopf" href="/api/v1/export/auftraege.csv" download="auftraege.csv">Aufträge (CSV)</a>
+        <a class="knopf" href="/api/v1/export/daten.json" download="auftragswerk-daten.json">Alle Daten (JSON)</a>
+      </div>
+    </section>
+    <section class="karte">
+      <h2>Buchungen importieren</h2>
+      <p class="klein">Spalten: datum, art (einnahme oder ausgabe), kategorie, betrag (zum Beispiel 1.234,56), optional beschreibung. Erst „Vorschau“, dann „Importieren“. Gespeicherte Buchungen lassen sich nicht ändern. Bei einem Fehler wird nichts gespeichert.</p>
+      <label for="auftrag">Auftrag</label>
+      <select id="auftrag" class="eingabe"></select>
+      <label for="datei">CSV-Datei wählen</label>
+      <input id="datei" type="file" accept=".csv,text/csv,text/plain" class="eingabe">
+      <label for="csv">oder CSV-Text einfügen</label>
+      <textarea id="csv" class="eingabe" rows="6" maxlength="2000000" spellcheck="false"></textarea>
+      <label class="auswahl"><input type="checkbox" id="ueberspringen"> Buchungen, die es schon gibt, überspringen</label>
+      <div class="werkzeuge">
+        <button class="knopf" id="vorschau" type="button">Vorschau</button>
+        <button class="knopf primaer" id="importieren" type="button">Importieren</button>
+      </div>
+      <div id="ergebnis" aria-live="polite"></div>
+    </section>
+    <p class="hinweis">Anfragen lassen sich als JSON über die Schnittstelle einlesen (POST /api/v1/import/anfragen), siehe openapi.json.</p>
+  </main>
+  <script type="module" src="/daten.js"></script>
+</body>
+</html>

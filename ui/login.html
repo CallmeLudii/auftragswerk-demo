@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Auftragswerk: Anmeldung</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <main class="anmelde-huelle">
+    <form class="karte anmelde-karte" id="formular" autocomplete="off">
+      <h1>Anmelden</h1>
+      <p>Gib Deinen Zugangs-Token ein. Er wird nur zur Anmeldung an den Server geschickt und nicht im Browser gespeichert.</p>
+      <div class="meldung fehler" id="fehler" role="alert" hidden></div>
+      <label for="token">Token</label>
+      <input id="token" name="token" type="password" autocomplete="off" required spellcheck="false">
+      <button class="knopf primaer" type="submit" id="senden">Anmelden</button>
+    </form>
+  </main>
+  <script type="module" src="/login.js"></script>
+</body>
+</html>

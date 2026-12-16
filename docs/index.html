@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Auftragswerk als Live-Demo. Einen fiktiven Malerauftrag vom Aufmaß bis zur Einsatzplanung durchspielen.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; img-src 'self' file:; base-uri 'none'; connect-src 'none'; form-action 'none'">
+  <title>Auftragswerk · Erik Rusert-Beck</title>
+  <link rel="stylesheet" href="portfolio.css">
+  <script src="angebot-kern.js" defer></script>
+  <script src="vorfuehrung.js" defer></script>
+</head>
+<body>
+  <nav class="site-nav" aria-label="Portfolio">
+    <a href="https://callmeludii.github.io/automation-showcase/">Erik Rusert-Beck</a>
+    <a href="https://github.com/CallmeLudii/auftragswerk-demo">GitHub-Repository</a>
+  </nav>
+  <header class="hero">
+    <img src="assets/banner.jpg" alt="">
+    <div class="wrap">
+      <h1>Auftragswerk</h1>
+      <p>Vom ersten Aufmaß bis zum geplanten Malerauftrag.</p>
+      <a class="button" href="#demo">Live-Demo starten</a>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="intro" aria-labelledby="about">
+      <h2 id="about">Ein Vorgang vom Büro bis zum Einsatz</h2>
+      <p>Auftragswerk verbindet Anfrage, kalkuliertes Angebot, Freigabe und Einsatzplanung. Die Live-Demo führt dich durch einen fiktiven Malerauftrag. Für die Kalkulation verwendet sie dieselbe Logik wie der lokale Prototyp.</p>
+      <p class="links"><a href="https://github.com/CallmeLudii/auftragswerk-demo/blob/main/docs/fallstudie.md">Fallstudie lesen</a><a href="https://github.com/CallmeLudii/auftragswerk-demo/blob/main/docs/lokal-starten.md">Vollständige Anwendung lokal starten</a></p>
+    </section>
+    <section id="demo" aria-labelledby="demo-title">
+      <h2 id="demo-title">Malerauftrag durchspielen</h2>
+      <ol class="steps" aria-label="Ablauf">
+        <li data-stage="0" aria-current="step">Aufmaß</li>
+        <li data-stage="1">Angebot</li>
+        <li data-stage="2">Freigabe</li>
+        <li data-stage="3">Auftrag</li>
+        <li data-stage="4">Termin</li>
+        <li data-stage="5">Buchung</li>
+      </ol>
+      <div class="demo">
+        <div class="panel">
+          <div id="workbench"><noscript>Aktiviere JavaScript für den interaktiven Durchlauf.</noscript></div>
+          <p class="feedback" id="feedback" tabindex="-1" role="status"></p>
+        </div>
+        <aside class="ledger" aria-labelledby="ledger-title">
+          <h3 id="ledger-title">Vorgang DEMO-01</h3>
+          <p>Wohnzimmer renovieren</p>
+          <dl id="record"></dl>
+          <button type="button" id="reset">Vorgang zurücksetzen</button>
+        </aside>
+      </div>
+    </section>
+    <section class="intro">
+      <h2>Was der lokale Prototyp ergänzt</h2>
+      <p>Die lokale App speichert die Demo-Vorgänge in SQLite und bietet Dashboard, Posteingang, Rollen, Terminübersicht und Import/Export. Der öffentlich durchspielbare Vorgang läuft im Browser und sendet weder Angaben noch Aufträge ab.</p>
+      <p class="links"><a href="https://github.com/CallmeLudii/auftragswerk-demo/blob/main/docs/api.md">API-Dokumentation</a><a href="https://github.com/CallmeLudii/auftragswerk-demo/blob/main/docs/datenmodell.md">Datenmodell</a></p>
+    </section>
+  </main>
+  <footer class="wrap">Portfolio-Prototyp von Erik Rusert-Beck. Beispielpreise, Personen und Vorgänge sind fiktiv.</footer>
+</body>
+</html>

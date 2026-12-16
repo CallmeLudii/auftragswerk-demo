@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Auftragswerk: Übersicht</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <header class="kopf">
+    <span class="marke">Auftragswerk<small>Arbeitstitel</small></span>
+    <nav class="nav" aria-label="Bereiche">
+      <a href="/" aria-current="page">Übersicht</a>
+      <a href="/posteingang.html">Posteingang</a>
+      <a href="/termine.html">Terminplan</a>
+      <a href="/daten.html">Import/Export</a>
+    </nav>
+    <span class="platz"></span>
+    <span class="wer" id="wer"></span>
+    <button class="knopf" id="aktualisieren" type="button">Aktualisieren</button>
+    <button class="knopf" id="abmelden" type="button">Abmelden</button>
+  </header>
+  <main class="seite">
+    <div class="seitenkopf">
+      <h1>Übersicht</h1>
+      <span class="stand" id="stand" aria-live="polite"></span>
+    </div>
+    <div class="meldung fehler" id="fehler" role="alert" hidden></div>
+    <div id="inhalt"><p class="leer">Wird geladen …</p></div>
+  </main>
+  <script type="module" src="/dashboard.js"></script>
+</body>
+</html>

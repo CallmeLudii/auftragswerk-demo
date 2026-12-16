@@ -1,0 +1,4685 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Auftragswerk API (Arbeitstitel)",
+    "version": "1.0.0",
+    "description": "Schnittstelle für Anfrage, Angebot, Auftrag und Buchungen (Gewerk Maler). Version v1 steht in der Adresse. Anmeldung mit \"Authorization: Bearer <Token>\". Jeder Zugang hat eine Rolle: lesen, erfassen, buero, admin (jede höhere Rolle darf auch alles der niedrigeren). Zusätzlich zu den bei jeder Operation genannten Antworten können jederzeit auftreten: 413 (Anfrage zu groß, über 1 MiB), 415 (Inhaltstyp nicht application/json) und 500 (interner Fehler). Fehlerantworten haben immer die Form {\"fehler\":{\"code\",\"nachricht\",\"details\"}}. Freigabe von Angeboten, Annahme und Auftrag verlangen mindestens die Rolle buero, damit eine Automatisierung (Rolle erfassen) nichts freigeben kann. Beträge sind ganze Cent. Mengen mit mengeSkala 100 sind in Hundertsteln (4150 = 41,50 m²). Seit Phase 4: Anmeldung im Browser über POST /sitzung (Cookie aw_sid, HttpOnly, SameSite=Strict). Schreibende Aufrufe mit Cookie müssen den Header \"X-Auftragswerk: 1\" mitschicken (Schutz gegen fremde Seiten). 429 kann bei der Anmeldung nach zu vielen Fehlversuchen auftreten. Definitionen der Kennzahlen: offeneAnfragen = Status erfasst, rueckfrage oder geprueft; angebotswertCent = Brutto aller Angebote im Status entwurf oder freigegeben; auftragswertCent = Brutto der Angebote aller nicht stornierten Aufträge (ohne Nachträge); fortschrittProzent = nach Auftragswert gewichteter Durchschnitt über nicht stornierte Aufträge, abgeschlossene zählen mit 100."
+  },
+  "servers": [
+    {
+      "url": "/api/v1"
+    }
+  ],
+  "security": [
+    {
+      "bearer": []
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "health",
+        "summary": "Lebenszeichen des Servers",
+        "x-rolle": "oeffentlich",
+        "security": [],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Health"
+          }
+        }
+      }
+    },
+    "/openapi.json": {
+      "get": {
+        "operationId": "openapi",
+        "summary": "Diese Beschreibung als Datei",
+        "x-rolle": "oeffentlich",
+        "security": [],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/OpenApiDatei"
+          }
+        }
+      }
+    },
+    "/preisliste": {
+      "get": {
+        "operationId": "preislisteLesen",
+        "summary": "Aktuelle Preisliste",
+        "x-rolle": "lesen",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Preisliste"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          }
+        }
+      },
+      "post": {
+        "operationId": "preislisteNeueVersion",
+        "summary": "Neue Version der Preisliste anlegen",
+        "x-rolle": "admin",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreislisteNeu"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/Preisliste"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          }
+        }
+      }
+    },
+    "/anfragen": {
+      "get": {
+        "operationId": "anfragenListe",
+        "summary": "Anfragen auflisten",
+        "x-rolle": "lesen",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "Nur diesen Status",
+            "schema": {
+              "$ref": "#/components/schemas/AnfrageStatus"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Höchstens so viele Einträge, Standard 100",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/AnfragenListe"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          }
+        }
+      },
+      "post": {
+        "operationId": "anfrageAnlegen",
+        "summary": "Anfrage erfassen (auch unvollständig)",
+        "x-rolle": "erfassen",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnfrageNeu"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/Anfrage"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          }
+        }
+      }
+    },
+    "/anfragen/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "get": {
+        "operationId": "anfrageLesen",
+        "summary": "Eine Anfrage lesen",
+        "x-rolle": "lesen",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Anfrage"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "anfrageAendern",
+        "summary": "Angaben einer Anfrage ergänzen oder ändern (nur Status erfasst oder rueckfrage)",
+        "x-rolle": "erfassen",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnfrageAenderung"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Anfrage"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          }
+        }
+      }
+    },
+    "/anfragen/{id}/pruefung": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "post": {
+        "operationId": "anfragePruefen",
+        "summary": "Anfrage prüfen: vollständig oder Rückfrage-Entwurf",
+        "x-rolle": "erfassen",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Anfrage"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          }
+        }
+      }
+    },
+    "/anfragen/{id}/angebot": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "post": {
+        "operationId": "angebotErstellen",
+        "summary": "Angebotsentwurf aus einer geprüften Anfrage berechnen",
+        "x-rolle": "buero",
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/Angebot"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          }
+        }
+      }
+    },
+    "/angebote": {
+      "get": {
+        "operationId": "angeboteListe",
+        "summary": "Angebote auflisten",
+        "x-rolle": "lesen",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "Nur diesen Status",
+            "schema": {
+              "$ref": "#/components/schemas/AngebotStatus"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Höchstens so viele Einträge, Standard 100",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/AngeboteListe"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          }
+        }
+      }
+    },
+    "/angebote/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "get": {
+        "operationId": "angebotLesen",
+        "summary": "Ein Angebot mit Positionen lesen",
+        "x-rolle": "lesen",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Angebot"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          }
+        }
+      }
+    },
+    "/angebote/{id}/freigabe": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "post": {
+        "operationId": "angebotFreigeben",
+        "summary": "Angebot durch eine benannte Person freigeben",
+        "x-rolle": "buero",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Freigabe"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Angebot"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          }
+        }
+      }
+    },
+    "/angebote/{id}/annahme": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "post": {
+        "operationId": "angebotAnnehmen",
+        "summary": "Freigegebenes Angebot als angenommen markieren",
+        "x-rolle": "buero",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Angebot"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          }
+        }
+      }
+    },
+    "/angebote/{id}/ablehnung": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "post": {
+        "operationId": "angebotAblehnen",
+        "summary": "Freigegebenes Angebot als abgelehnt markieren",
+        "x-rolle": "buero",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Angebot"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          }
+        }
+      }
+    },
+    "/angebote/{id}/auftrag": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "post": {
+        "operationId": "auftragAnlegen",
+        "summary": "Auftrag aus einem angenommenen Angebot anlegen",
+        "x-rolle": "buero",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuftragNeu"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/Auftrag"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          }
+        }
+      }
+    },
+    "/auftraege": {
+      "get": {
+        "operationId": "auftraegeListe",
+        "summary": "Aufträge auflisten",
+        "x-rolle": "lesen",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "Nur diesen Status",
+            "schema": {
+              "$ref": "#/components/schemas/AuftragStatus"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Höchstens so viele Einträge, Standard 100",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/AuftraegeListe"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          }
+        }
+      }
+    },
+    "/auftraege/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "get": {
+        "operationId": "auftragLesen",
+        "summary": "Einen Auftrag lesen",
+        "x-rolle": "lesen",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Auftrag"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "auftragAendern",
+        "summary": "Fortschritt oder Zeitraum eines Auftrags ändern",
+        "x-rolle": "buero",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuftragAenderung"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Auftrag"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          }
+        }
+      }
+    },
+    "/auftraege/{id}/status": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "post": {
+        "operationId": "auftragStatus",
+        "summary": "Status eines Auftrags wechseln",
+        "x-rolle": "buero",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatusWechsel"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Auftrag"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          }
+        }
+      }
+    },
+    "/auftraege/{id}/buchungen": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "get": {
+        "operationId": "buchungenListe",
+        "summary": "Buchungen eines Auftrags",
+        "x-rolle": "lesen",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/BuchungenListe"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          }
+        }
+      },
+      "post": {
+        "operationId": "buchungAnlegen",
+        "summary": "Einnahme oder Ausgabe buchen (Buchungen werden nie geändert, nur gegengebucht)",
+        "x-rolle": "buero",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuchungNeu"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/Buchung"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          }
+        }
+      }
+    },
+    "/auftraege/{id}/finanzen": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "get": {
+        "operationId": "finanzenLesen",
+        "summary": "Einnahmen, Ausgaben, Saldo und Marge eines Auftrags",
+        "x-rolle": "lesen",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Finanzen"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          }
+        }
+      }
+    },
+    "/sitzung": {
+      "get": {
+        "operationId": "sitzungLesen",
+        "summary": "Wer bin ich: Name und Rolle der aktuellen Anmeldung",
+        "x-rolle": "lesen",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Sitzung"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          }
+        }
+      },
+      "post": {
+        "operationId": "sitzungAnmelden",
+        "summary": "Mit einem Zugangs-Token anmelden. Der Server setzt ein Sitzungs-Cookie (HttpOnly, SameSite=Strict). Für Menschen im Browser, Programme nutzen den Bearer-Token direkt",
+        "x-rolle": "oeffentlich",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Anmeldung"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Sitzung"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "sitzungAbmelden",
+        "summary": "Abmelden: Sitzung beenden und Cookie löschen",
+        "x-rolle": "lesen",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Abmeldung"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          }
+        }
+      }
+    },
+    "/dashboard": {
+      "get": {
+        "operationId": "dashboardLesen",
+        "summary": "Kennzahlen für das Dashboard",
+        "x-rolle": "lesen",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Dashboard"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          }
+        }
+      }
+    },
+    "/aufgaben": {
+      "get": {
+        "operationId": "aufgabenListe",
+        "summary": "Aufgaben auflisten",
+        "x-rolle": "lesen",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "Nur diesen Status",
+            "schema": {
+              "$ref": "#/components/schemas/AufgabeStatus"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Höchstens so viele Einträge, Standard 100",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/AufgabenListe"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          }
+        }
+      },
+      "post": {
+        "operationId": "aufgabeAnlegen",
+        "summary": "Aufgabe anlegen",
+        "x-rolle": "buero",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AufgabeNeu"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/Aufgabe"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          }
+        }
+      }
+    },
+    "/aufgaben/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "patch": {
+        "operationId": "aufgabeAendern",
+        "summary": "Status einer Aufgabe ändern",
+        "x-rolle": "buero",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AufgabeAenderung"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Aufgabe"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          }
+        }
+      }
+    },
+    "/nachtraege": {
+      "get": {
+        "operationId": "nachtraegeListe",
+        "summary": "Änderungen am Auftrag (Nachträge) auflisten",
+        "x-rolle": "lesen",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "Nur diesen Status",
+            "schema": {
+              "$ref": "#/components/schemas/NachtragStatus"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Höchstens so viele Einträge, Standard 100",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/NachtraegeListe"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          }
+        }
+      }
+    },
+    "/auftraege/{id}/nachtraege": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "post": {
+        "operationId": "nachtragAnlegen",
+        "summary": "Änderung am Auftrag erfassen (Status offen)",
+        "x-rolle": "buero",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NachtragNeu"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/Nachtrag"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          }
+        }
+      }
+    },
+    "/nachtraege/{id}/entscheidung": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "post": {
+        "operationId": "nachtragEntscheiden",
+        "summary": "Offenen Nachtrag freigeben oder ablehnen",
+        "x-rolle": "buero",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NachtragEntscheidung"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Nachtrag"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          }
+        }
+      }
+    },
+    "/personen": {
+      "get": {
+        "operationId": "personenListe",
+        "summary": "Personen (Mitarbeitende) auflisten",
+        "x-rolle": "lesen",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/PersonenListe"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          }
+        }
+      },
+      "post": {
+        "operationId": "personAnlegen",
+        "summary": "Person anlegen",
+        "x-rolle": "buero",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonNeu"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/Person"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          }
+        }
+      }
+    },
+    "/personen/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "patch": {
+        "operationId": "personAendern",
+        "summary": "Name, Funktion oder Aktiv-Kennzeichen einer Person ändern. Inaktive Personen können nicht neu zugewiesen werden, ihre alten Termine bleiben",
+        "x-rolle": "buero",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonAenderung"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Person"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          }
+        }
+      }
+    },
+    "/termine": {
+      "get": {
+        "operationId": "termineListe",
+        "summary": "Termine auflisten, nach Beginn sortiert, mit zugewiesenen Personen",
+        "x-rolle": "lesen",
+        "parameters": [
+          {
+            "name": "von",
+            "in": "query",
+            "required": false,
+            "description": "Nur Termine, die ab diesem Tag (00:00) noch laufen",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          },
+          {
+            "name": "bis",
+            "in": "query",
+            "required": false,
+            "description": "Nur Termine, die vor Ende dieses Tages beginnen",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          },
+          {
+            "name": "personId",
+            "in": "query",
+            "required": false,
+            "description": "Nur Termine dieser Person",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          },
+          {
+            "name": "auftragId",
+            "in": "query",
+            "required": false,
+            "description": "Nur Termine dieses Auftrags",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Höchstens so viele Einträge, Standard 200",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/TermineListe"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          }
+        }
+      }
+    },
+    "/auftraege/{id}/termine": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "post": {
+        "operationId": "terminAnlegen",
+        "summary": "Termin zu einem Auftrag anlegen, optional gleich mit Personen. Ist eine Person zur selben Zeit schon eingeplant, wird nichts gespeichert (409, Code doppelbelegung)",
+        "x-rolle": "buero",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TerminNeu"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/Termin"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          }
+        }
+      }
+    },
+    "/termine/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "patch": {
+        "operationId": "terminAendern",
+        "summary": "Titel oder Zeit eines Termins ändern. Die Doppelbelegung wird für alle zugewiesenen Personen neu geprüft",
+        "x-rolle": "buero",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TerminAenderung"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Termin"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "terminLoeschen",
+        "summary": "Termin mit seinen Zuweisungen löschen",
+        "x-rolle": "buero",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Geloescht"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          }
+        }
+      }
+    },
+    "/termine/{id}/zuweisungen": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "post": {
+        "operationId": "zuweisungAnlegen",
+        "summary": "Person einem Termin zuweisen. Doppelbelegung: 409 mit Code doppelbelegung. Inaktive Person: 422",
+        "x-rolle": "buero",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ZuweisungNeu"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/Termin"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          }
+        }
+      }
+    },
+    "/termine/{id}/zuweisungen/{personId}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        },
+        {
+          "$ref": "#/components/parameters/PersonId"
+        }
+      ],
+      "delete": {
+        "operationId": "zuweisungLoeschen",
+        "summary": "Zuweisung einer Person zu einem Termin aufheben",
+        "x-rolle": "buero",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Termin"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          }
+        }
+      }
+    },
+    "/kalender.ics": {
+      "get": {
+        "operationId": "kalenderExport",
+        "summary": "Termine als Kalenderdatei (iCalendar, Ortszeit ohne Zeitzone) für Outlook, Google Kalender, Handy. Gleiche Filter wie bei /termine",
+        "x-rolle": "lesen",
+        "parameters": [
+          {
+            "name": "von",
+            "in": "query",
+            "required": false,
+            "description": "Nur Termine, die ab diesem Tag (00:00) noch laufen",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          },
+          {
+            "name": "bis",
+            "in": "query",
+            "required": false,
+            "description": "Nur Termine, die vor Ende dieses Tages beginnen",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          },
+          {
+            "name": "personId",
+            "in": "query",
+            "required": false,
+            "description": "Nur Termine dieser Person",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          },
+          {
+            "name": "auftragId",
+            "in": "query",
+            "required": false,
+            "description": "Nur Termine dieses Auftrags",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Kalender"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          }
+        }
+      }
+    },
+    "/wetter": {
+      "get": {
+        "operationId": "wetterLesen",
+        "summary": "Wettervorhersage und Eignung für Außenarbeiten, bis zu 7 Tage, für den in der Konfiguration eingestellten Ort. Quelle: Deutscher Wetterdienst über Bright Sky. Bei Ausfall der Quelle werden ältere Daten mit veraltet=true geliefert, sonst 503",
+        "x-rolle": "lesen",
+        "parameters": [
+          {
+            "name": "tage",
+            "in": "query",
+            "required": false,
+            "description": "Anzahl Tage, Standard 7",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 7
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Wetter"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/eingang/webhook": {
+      "post": {
+        "operationId": "eingangWebhook",
+        "summary": "Mail per signiertem Webhook annehmen (zum Beispiel aus n8n). Kein Token: geprüft wird die Signatur HMAC-SHA256(Geheimnis, Zeitstempel + \".\" + Rohinhalt) in X-Auftragswerk-Signatur (sha256=<hex>) und X-Auftragswerk-Zeitstempel (Unix-Sekunden, höchstens 5 Minuten alt). Dieselbe Signatur wird nur einmal angenommen. Dieselbe Nachrichten-ID ergibt 200 mit dem vorhandenen Eintrag statt eines zweiten",
+        "x-rolle": "oeffentlich",
+        "x-signatur": true,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebhookMail"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Eingang"
+          },
+          "201": {
+            "$ref": "#/components/responses/Eingang"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          }
+        }
+      }
+    },
+    "/posteingang": {
+      "get": {
+        "operationId": "posteingangListe",
+        "summary": "Eingegangene Mails auflisten, neueste zuerst",
+        "x-rolle": "lesen",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "Nur diesen Status",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "neu",
+                "uebernommen",
+                "verworfen"
+              ]
+            }
+          },
+          {
+            "name": "klasse",
+            "in": "query",
+            "required": false,
+            "description": "Nur diese Vorsortierung",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "anfrage",
+                "unklar",
+                "sonstiges"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Höchstens so viele Einträge, Standard 100",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/EingangListe"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          }
+        }
+      },
+      "post": {
+        "operationId": "posteingangEinfuegen",
+        "summary": "Mailtext oder .eml-Inhalt von Hand einfügen (Ersatz, wenn kein n8n läuft)",
+        "x-rolle": "erfassen",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MailEinfuegen"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Eingang"
+          },
+          "201": {
+            "$ref": "#/components/responses/Eingang"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          }
+        }
+      }
+    },
+    "/posteingang/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "get": {
+        "operationId": "posteingangLesen",
+        "summary": "Eine Mail lesen",
+        "x-rolle": "lesen",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Eingang"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          }
+        }
+      }
+    },
+    "/posteingang/{id}/uebernehmen": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "post": {
+        "operationId": "posteingangUebernehmen",
+        "summary": "Mail als Anfrage übernehmen (Status \"erfasst\", Quelle \"email\"). Nur aus \"neu\". Es wird nichts erfunden: fehlende Angaben bleiben leer und werden später per Rückfrage erfragt",
+        "x-rolle": "erfassen",
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/EingangUebernommen"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          }
+        }
+      }
+    },
+    "/posteingang/{id}/verwerfen": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "post": {
+        "operationId": "posteingangVerwerfen",
+        "summary": "Mail verwerfen (bleibt gespeichert, Status \"verworfen\"). Nur aus \"neu\"",
+        "x-rolle": "erfassen",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Eingang"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          }
+        }
+      }
+    },
+    "/auftraege/{id}/buchungen/import": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "post": {
+        "operationId": "buchungenImportieren",
+        "summary": "Buchungen aus CSV einlesen. Alles oder nichts, mit Vorschau (nurPruefen) und Doppelten-Erkennung. Buchungen können nie geändert werden, deshalb erst mit nurPruefen ansehen",
+        "x-rolle": "buero",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuchungenImport"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/BuchungenImportErgebnis"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          }
+        }
+      }
+    },
+    "/import/anfragen": {
+      "post": {
+        "operationId": "anfragenImportieren",
+        "summary": "Anfragen aus JSON einlesen (bis 100). Alles oder nichts, mit Vorschau und Doppelten-Erkennung",
+        "x-rolle": "erfassen",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnfragenImport"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/AnfragenImportErgebnis"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          }
+        }
+      }
+    },
+    "/export/buchungen.csv": {
+      "get": {
+        "operationId": "exportBuchungenCsv",
+        "summary": "Buchungen als CSV (gleiche Spalten wie der Import)",
+        "x-rolle": "lesen",
+        "parameters": [
+          {
+            "name": "auftragId",
+            "in": "query",
+            "required": false,
+            "description": "Nur dieser Auftrag",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          },
+          {
+            "name": "von",
+            "in": "query",
+            "required": false,
+            "description": "Ab diesem Datum",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          },
+          {
+            "name": "bis",
+            "in": "query",
+            "required": false,
+            "description": "Bis zu diesem Datum",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Csv"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          }
+        }
+      }
+    },
+    "/export/auftraege.csv": {
+      "get": {
+        "operationId": "exportAuftraegeCsv",
+        "summary": "Aufträge als CSV, ohne Kundendaten",
+        "x-rolle": "lesen",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Csv"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          }
+        }
+      }
+    },
+    "/export/daten.json": {
+      "get": {
+        "operationId": "exportDatenJson",
+        "summary": "Alle Daten als JSON (enthält Personendaten, deshalb mindestens Rolle buero)",
+        "x-rolle": "buero",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/DatenExport"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    },
+    "parameters": {
+      "Id": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        }
+      },
+      "PersonId": {
+        "name": "personId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        }
+      }
+    },
+    "responses": {
+      "E400": {
+        "description": "Eingabe ungültig",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Fehler"
+            }
+          }
+        }
+      },
+      "E401": {
+        "description": "Nicht angemeldet",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Fehler"
+            }
+          }
+        }
+      },
+      "E403": {
+        "description": "Rolle reicht nicht",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Fehler"
+            }
+          }
+        }
+      },
+      "E404": {
+        "description": "Nicht gefunden",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Fehler"
+            }
+          }
+        }
+      },
+      "E409": {
+        "description": "Passt nicht zum aktuellen Status",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Fehler"
+            }
+          }
+        }
+      },
+      "E422": {
+        "description": "Inhaltlich nicht verarbeitbar",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Fehler"
+            }
+          }
+        }
+      },
+      "Health": {
+        "description": "Server läuft",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Health"
+            }
+          }
+        }
+      },
+      "OpenApiDatei": {
+        "description": "OpenAPI-Beschreibung",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "Preisliste": {
+        "description": "Preisliste",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Preisliste"
+            }
+          }
+        }
+      },
+      "Anfrage": {
+        "description": "Anfrage",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Anfrage"
+            }
+          }
+        }
+      },
+      "AnfragenListe": {
+        "description": "Anfragen",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "items",
+                "gesamt"
+              ],
+              "properties": {
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Anfrage"
+                  }
+                },
+                "gesamt": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000000
+                }
+              }
+            }
+          }
+        }
+      },
+      "Angebot": {
+        "description": "Angebot",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Angebot"
+            }
+          }
+        }
+      },
+      "AngeboteListe": {
+        "description": "Angebote",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "items",
+                "gesamt"
+              ],
+              "properties": {
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Angebot"
+                  }
+                },
+                "gesamt": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000000
+                }
+              }
+            }
+          }
+        }
+      },
+      "Auftrag": {
+        "description": "Auftrag",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Auftrag"
+            }
+          }
+        }
+      },
+      "AuftraegeListe": {
+        "description": "Aufträge",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "items",
+                "gesamt"
+              ],
+              "properties": {
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Auftrag"
+                  }
+                },
+                "gesamt": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000000
+                }
+              }
+            }
+          }
+        }
+      },
+      "Buchung": {
+        "description": "Buchung",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Buchung"
+            }
+          }
+        }
+      },
+      "BuchungenListe": {
+        "description": "Buchungen",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "items",
+                "gesamt"
+              ],
+              "properties": {
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Buchung"
+                  }
+                },
+                "gesamt": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000000
+                }
+              }
+            }
+          }
+        }
+      },
+      "Finanzen": {
+        "description": "Finanzübersicht",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Finanzen"
+            }
+          }
+        }
+      },
+      "E429": {
+        "description": "Zu viele Versuche",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Fehler"
+            }
+          }
+        }
+      },
+      "Sitzung": {
+        "description": "Angemeldet",
+        "headers": {
+          "Set-Cookie": {
+            "description": "Nur bei der Anmeldung: Sitzungs-Cookie aw_sid (HttpOnly, SameSite=Strict)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Sitzung"
+            }
+          }
+        }
+      },
+      "Abmeldung": {
+        "description": "Abgemeldet",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Abmeldung"
+            }
+          }
+        }
+      },
+      "Dashboard": {
+        "description": "Kennzahlen",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Dashboard"
+            }
+          }
+        }
+      },
+      "Aufgabe": {
+        "description": "Aufgabe",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Aufgabe"
+            }
+          }
+        }
+      },
+      "AufgabenListe": {
+        "description": "Aufgaben",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "items",
+                "gesamt"
+              ],
+              "properties": {
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Aufgabe"
+                  }
+                },
+                "gesamt": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000000
+                }
+              }
+            }
+          }
+        }
+      },
+      "Nachtrag": {
+        "description": "Nachtrag",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Nachtrag"
+            }
+          }
+        }
+      },
+      "NachtraegeListe": {
+        "description": "Nachträge",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "items",
+                "gesamt"
+              ],
+              "properties": {
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Nachtrag"
+                  }
+                },
+                "gesamt": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000000
+                }
+              }
+            }
+          }
+        }
+      },
+      "Person": {
+        "description": "Person",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Person"
+            }
+          }
+        }
+      },
+      "PersonenListe": {
+        "description": "Personen",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "items",
+                "gesamt"
+              ],
+              "properties": {
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Person"
+                  }
+                },
+                "gesamt": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000000
+                }
+              }
+            }
+          }
+        }
+      },
+      "Termin": {
+        "description": "Termin",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Termin"
+            }
+          }
+        }
+      },
+      "TermineListe": {
+        "description": "Termine",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "items",
+                "gesamt"
+              ],
+              "properties": {
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Termin"
+                  }
+                },
+                "gesamt": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000000
+                }
+              }
+            }
+          }
+        }
+      },
+      "Geloescht": {
+        "description": "Gelöscht",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "geloescht",
+                "id"
+              ],
+              "properties": {
+                "geloescht": {
+                  "type": "boolean"
+                },
+                "id": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2147483647
+                }
+              }
+            }
+          }
+        }
+      },
+      "Kalender": {
+        "description": "iCalendar-Datei",
+        "content": {
+          "text/calendar": {
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "E503": {
+        "description": "Dienst gerade nicht verfügbar",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Fehler"
+            }
+          }
+        }
+      },
+      "Wetter": {
+        "description": "Wettervorhersage",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Wetter"
+            }
+          }
+        }
+      },
+      "Eingang": {
+        "description": "Eine eingegangene Mail",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Eingang"
+            }
+          }
+        }
+      },
+      "EingangListe": {
+        "description": "Liste",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "items",
+                "gesamt"
+              ],
+              "properties": {
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Eingang"
+                  }
+                },
+                "gesamt": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000000
+                }
+              }
+            }
+          }
+        }
+      },
+      "EingangUebernommen": {
+        "description": "Mail und die daraus erfasste Anfrage",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "eingang",
+                "anfrage"
+              ],
+              "properties": {
+                "eingang": {
+                  "$ref": "#/components/schemas/Eingang"
+                },
+                "anfrage": {
+                  "$ref": "#/components/schemas/Anfrage"
+                }
+              }
+            }
+          }
+        }
+      },
+      "BuchungenImportErgebnis": {
+        "description": "Ergebnis des Buchungs-Imports",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/BuchungenImportErgebnis"
+            }
+          }
+        }
+      },
+      "AnfragenImportErgebnis": {
+        "description": "Ergebnis des Anfragen-Imports",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/AnfragenImportErgebnis"
+            }
+          }
+        }
+      },
+      "DatenExport": {
+        "description": "Alle Daten als JSON (enthält Personendaten)",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/DatenExport"
+            }
+          }
+        }
+      },
+      "Csv": {
+        "description": "CSV-Datei (UTF-8 mit BOM, Trenner Semikolon)",
+        "content": {
+          "text/csv": {
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Fehler": {
+        "type": "object",
+        "required": [
+          "fehler"
+        ],
+        "properties": {
+          "fehler": {
+            "type": "object",
+            "required": [
+              "code",
+              "nachricht"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "nachricht": {
+                "type": "string"
+              },
+              "details": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "Health": {
+        "type": "object",
+        "required": [
+          "status",
+          "version",
+          "apiVersion"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok"
+            ]
+          },
+          "version": {
+            "type": "string"
+          },
+          "apiVersion": {
+            "type": "string",
+            "enum": [
+              "v1"
+            ]
+          }
+        }
+      },
+      "Kunde": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "telefon": {
+            "type": "string",
+            "maxLength": 50
+          }
+        }
+      },
+      "Einsatzort": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "plz": {
+            "type": "string",
+            "maxLength": 10
+          },
+          "ort": {
+            "type": "string",
+            "maxLength": 100
+          }
+        }
+      },
+      "Raum": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "laengeM": {
+            "oneOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "maxLength": 20
+              }
+            ]
+          },
+          "breiteM": {
+            "oneOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "maxLength": 20
+              }
+            ]
+          },
+          "hoeheM": {
+            "oneOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "maxLength": 20
+              }
+            ]
+          },
+          "abzugM2": {
+            "oneOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "maxLength": 20
+              }
+            ]
+          },
+          "leistungen": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "maxLength": 60
+            }
+          }
+        }
+      },
+      "Aufmass": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "raeume"
+        ],
+        "properties": {
+          "raeume": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "$ref": "#/components/schemas/Raum"
+            }
+          }
+        }
+      },
+      "AnfrageStatus": {
+        "type": "string",
+        "enum": [
+          "erfasst",
+          "rueckfrage",
+          "geprueft",
+          "angebot_erstellt",
+          "abgelehnt"
+        ]
+      },
+      "AngebotStatus": {
+        "type": "string",
+        "enum": [
+          "entwurf",
+          "freigegeben",
+          "angenommen",
+          "abgelehnt",
+          "abgelaufen",
+          "verworfen"
+        ]
+      },
+      "AuftragStatus": {
+        "type": "string",
+        "enum": [
+          "angelegt",
+          "geplant",
+          "in_arbeit",
+          "abgeschlossen",
+          "storniert"
+        ]
+      },
+      "AnfrageNeu": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "quelle": {
+            "type": "string",
+            "enum": [
+              "manuell",
+              "email",
+              "import",
+              "webhook"
+            ],
+            "default": "manuell"
+          },
+          "betreff": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 20000
+          },
+          "kunde": {
+            "$ref": "#/components/schemas/Kunde"
+          },
+          "einsatzort": {
+            "$ref": "#/components/schemas/Einsatzort"
+          },
+          "aufmass": {
+            "$ref": "#/components/schemas/Aufmass"
+          }
+        }
+      },
+      "AnfrageAenderung": {
+        "type": "object",
+        "additionalProperties": false,
+        "minProperties": 1,
+        "properties": {
+          "betreff": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 20000
+          },
+          "kunde": {
+            "$ref": "#/components/schemas/Kunde"
+          },
+          "einsatzort": {
+            "$ref": "#/components/schemas/Einsatzort"
+          },
+          "aufmass": {
+            "$ref": "#/components/schemas/Aufmass"
+          }
+        }
+      },
+      "Pruefung": {
+        "type": "object",
+        "required": [
+          "vollstaendig",
+          "fehlend",
+          "unplausibel",
+          "hinweise",
+          "rueckfrageEntwurf"
+        ],
+        "properties": {
+          "vollstaendig": {
+            "type": "boolean"
+          },
+          "fehlend": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "feld",
+                "frage"
+              ],
+              "properties": {
+                "feld": {
+                  "type": "string"
+                },
+                "frage": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "unplausibel": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "feld",
+                "hinweis"
+              ],
+              "properties": {
+                "feld": {
+                  "type": "string"
+                },
+                "hinweis": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "hinweise": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rueckfrageEntwurf": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RueckfrageEntwurf"
+              }
+            ],
+            "nullable": true
+          }
+        }
+      },
+      "RueckfrageEntwurf": {
+        "type": "object",
+        "required": [
+          "status",
+          "versendet",
+          "an",
+          "betreff",
+          "text"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "entwurf"
+            ]
+          },
+          "versendet": {
+            "type": "boolean",
+            "enum": [
+              false
+            ]
+          },
+          "an": {
+            "type": "string",
+            "nullable": true
+          },
+          "betreff": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      },
+      "Anfrage": {
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "quelle",
+          "eingangAm",
+          "betreff",
+          "text",
+          "kunde",
+          "einsatzort",
+          "aufmass",
+          "pruefung"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "status": {
+            "$ref": "#/components/schemas/AnfrageStatus"
+          },
+          "quelle": {
+            "type": "string",
+            "enum": [
+              "manuell",
+              "email",
+              "import",
+              "webhook"
+            ]
+          },
+          "eingangAm": {
+            "type": "string"
+          },
+          "betreff": {
+            "type": "string",
+            "maxLength": 200,
+            "nullable": true
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 20000,
+            "nullable": true
+          },
+          "kunde": {
+            "$ref": "#/components/schemas/Kunde"
+          },
+          "einsatzort": {
+            "$ref": "#/components/schemas/Einsatzort"
+          },
+          "aufmass": {
+            "$ref": "#/components/schemas/Aufmass"
+          },
+          "pruefung": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Pruefung"
+              }
+            ],
+            "nullable": true
+          }
+        }
+      },
+      "Position": {
+        "type": "object",
+        "required": [
+          "pos",
+          "raum",
+          "leistung",
+          "typ",
+          "bezeichnung",
+          "menge",
+          "mengeSkala",
+          "einheit",
+          "einzelCent",
+          "betragCent"
+        ],
+        "properties": {
+          "pos": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000
+          },
+          "raum": {
+            "type": "string",
+            "maxLength": 80,
+            "nullable": true
+          },
+          "leistung": {
+            "type": "string"
+          },
+          "typ": {
+            "type": "string",
+            "enum": [
+              "arbeit",
+              "material",
+              "pauschal"
+            ]
+          },
+          "bezeichnung": {
+            "type": "string"
+          },
+          "menge": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000000
+          },
+          "mengeSkala": {
+            "type": "integer",
+            "enum": [
+              1,
+              100
+            ]
+          },
+          "einheit": {
+            "type": "string"
+          },
+          "einzelCent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000000
+          },
+          "betragCent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000000
+          }
+        }
+      },
+      "Angebot": {
+        "type": "object",
+        "required": [
+          "id",
+          "anfrageId",
+          "nummer",
+          "status",
+          "preislistenVersion",
+          "nettoCent",
+          "mwstProzent",
+          "mwstCent",
+          "bruttoCent",
+          "erstelltAm",
+          "freigegebenVon",
+          "freigegebenAm",
+          "positionen"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "anfrageId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "nummer": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AngebotStatus"
+          },
+          "preislistenVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000
+          },
+          "nettoCent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000000
+          },
+          "mwstProzent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 30
+          },
+          "mwstCent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000000
+          },
+          "bruttoCent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000000
+          },
+          "erstelltAm": {
+            "type": "string"
+          },
+          "freigegebenVon": {
+            "type": "string",
+            "maxLength": 100,
+            "nullable": true
+          },
+          "freigegebenAm": {
+            "type": "string",
+            "maxLength": 40,
+            "nullable": true
+          },
+          "positionen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Position"
+            }
+          }
+        }
+      },
+      "Freigabe": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "freigegebenVon"
+        ],
+        "properties": {
+          "freigegebenVon": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        }
+      },
+      "Auftrag": {
+        "type": "object",
+        "required": [
+          "id",
+          "angebotId",
+          "titel",
+          "status",
+          "einsatzPlz",
+          "einsatzOrt",
+          "startDatum",
+          "endDatum",
+          "fortschrittProzent",
+          "erstelltAm"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "angebotId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "titel": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AuftragStatus"
+          },
+          "einsatzPlz": {
+            "type": "string",
+            "maxLength": 10,
+            "nullable": true
+          },
+          "einsatzOrt": {
+            "type": "string",
+            "maxLength": 100,
+            "nullable": true
+          },
+          "startDatum": {
+            "type": "string",
+            "maxLength": 10,
+            "nullable": true
+          },
+          "endDatum": {
+            "type": "string",
+            "maxLength": 10,
+            "nullable": true
+          },
+          "fortschrittProzent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "erstelltAm": {
+            "type": "string"
+          }
+        }
+      },
+      "AuftragNeu": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "titel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "startDatum": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "endDatum": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          }
+        }
+      },
+      "AuftragAenderung": {
+        "type": "object",
+        "additionalProperties": false,
+        "minProperties": 1,
+        "properties": {
+          "fortschrittProzent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "startDatum": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "endDatum": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          }
+        }
+      },
+      "StatusWechsel": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/AuftragStatus"
+          }
+        }
+      },
+      "BuchungNeu": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "art",
+          "kategorie",
+          "betragCent",
+          "datum"
+        ],
+        "properties": {
+          "art": {
+            "type": "string",
+            "enum": [
+              "einnahme",
+              "ausgabe"
+            ]
+          },
+          "kategorie": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "betragCent": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000000
+          },
+          "datum": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "beschreibung": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      },
+      "Buchung": {
+        "type": "object",
+        "required": [
+          "id",
+          "auftragId",
+          "art",
+          "kategorie",
+          "betragCent",
+          "datum",
+          "beschreibung",
+          "quelle",
+          "erstelltAm"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "auftragId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "art": {
+            "type": "string",
+            "enum": [
+              "einnahme",
+              "ausgabe"
+            ]
+          },
+          "kategorie": {
+            "type": "string"
+          },
+          "betragCent": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000000
+          },
+          "datum": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "beschreibung": {
+            "type": "string",
+            "maxLength": 500,
+            "nullable": true
+          },
+          "quelle": {
+            "type": "string",
+            "enum": [
+              "manuell",
+              "csv"
+            ]
+          },
+          "erstelltAm": {
+            "type": "string"
+          }
+        }
+      },
+      "Finanzen": {
+        "type": "object",
+        "required": [
+          "einnahmenCent",
+          "ausgabenCent",
+          "saldoCent",
+          "margePromille",
+          "nachKategorie"
+        ],
+        "properties": {
+          "einnahmenCent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000000000
+          },
+          "ausgabenCent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000000000
+          },
+          "saldoCent": {
+            "type": "integer",
+            "minimum": -1000000000000000,
+            "maximum": 1000000000000000
+          },
+          "margePromille": {
+            "type": "integer",
+            "nullable": true
+          },
+          "nachKategorie": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000000000
+            }
+          }
+        }
+      },
+      "Leistung": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "bezeichnung",
+          "flaechenart",
+          "preisCent",
+          "anstriche",
+          "materialMlProM2",
+          "materialCentProLiter"
+        ],
+        "properties": {
+          "bezeichnung": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "flaechenart": {
+            "type": "string",
+            "enum": [
+              "wand",
+              "decke"
+            ]
+          },
+          "preisCent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000
+          },
+          "anstriche": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "materialMlProM2": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000
+          },
+          "materialCentProLiter": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000
+          }
+        }
+      },
+      "PreislisteNeu": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "gueltigAb",
+          "mwstProzent",
+          "anfahrtCent",
+          "leistungen"
+        ],
+        "properties": {
+          "gueltigAb": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "mwstProzent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 30
+          },
+          "anfahrtCent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000
+          },
+          "leistungen": {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Leistung"
+            }
+          }
+        }
+      },
+      "Preisliste": {
+        "type": "object",
+        "required": [
+          "version",
+          "gueltigAb",
+          "mwstProzent",
+          "anfahrtCent",
+          "leistungen"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000
+          },
+          "gueltigAb": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "mwstProzent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 30
+          },
+          "anfahrtCent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000
+          },
+          "leistungen": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Leistung"
+            }
+          }
+        }
+      },
+      "Anmeldung": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "token"
+        ],
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        }
+      },
+      "Sitzung": {
+        "type": "object",
+        "required": [
+          "name",
+          "rolle"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "rolle": {
+            "type": "string",
+            "enum": [
+              "lesen",
+              "erfassen",
+              "buero",
+              "admin"
+            ]
+          }
+        }
+      },
+      "Abmeldung": {
+        "type": "object",
+        "required": [
+          "abgemeldet"
+        ],
+        "properties": {
+          "abgemeldet": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          }
+        }
+      },
+      "AufgabeStatus": {
+        "type": "string",
+        "enum": [
+          "offen",
+          "in_arbeit",
+          "erledigt"
+        ]
+      },
+      "NachtragStatus": {
+        "type": "string",
+        "enum": [
+          "offen",
+          "freigegeben",
+          "abgelehnt"
+        ]
+      },
+      "Aufgabe": {
+        "type": "object",
+        "required": [
+          "id",
+          "auftragId",
+          "personId",
+          "titel",
+          "status",
+          "faelligAm"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "auftragId": {
+            "type": "integer",
+            "nullable": true
+          },
+          "personId": {
+            "type": "integer",
+            "nullable": true
+          },
+          "titel": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AufgabeStatus"
+          },
+          "faelligAm": {
+            "type": "string",
+            "maxLength": 10,
+            "nullable": true
+          }
+        }
+      },
+      "AufgabeNeu": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "titel"
+        ],
+        "properties": {
+          "titel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "auftragId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "faelligAm": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          }
+        }
+      },
+      "AufgabeAenderung": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/AufgabeStatus"
+          }
+        }
+      },
+      "Nachtrag": {
+        "type": "object",
+        "required": [
+          "id",
+          "auftragId",
+          "titel",
+          "betragCent",
+          "status",
+          "erstelltAm"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "auftragId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "titel": {
+            "type": "string"
+          },
+          "betragCent": {
+            "type": "integer",
+            "minimum": -1000000000,
+            "maximum": 1000000000
+          },
+          "status": {
+            "$ref": "#/components/schemas/NachtragStatus"
+          },
+          "erstelltAm": {
+            "type": "string"
+          }
+        }
+      },
+      "NachtragNeu": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "titel",
+          "betragCent"
+        ],
+        "properties": {
+          "titel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "betragCent": {
+            "type": "integer",
+            "minimum": -1000000000,
+            "maximum": 1000000000
+          }
+        }
+      },
+      "NachtragEntscheidung": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "freigegeben",
+              "abgelehnt"
+            ]
+          }
+        }
+      },
+      "AnfrageKurz": {
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "eingangAm",
+          "betreff",
+          "kundeName"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "status": {
+            "$ref": "#/components/schemas/AnfrageStatus"
+          },
+          "eingangAm": {
+            "type": "string"
+          },
+          "betreff": {
+            "type": "string",
+            "maxLength": 200,
+            "nullable": true
+          },
+          "kundeName": {
+            "type": "string",
+            "maxLength": 120,
+            "nullable": true
+          }
+        }
+      },
+      "AuftragKurz": {
+        "type": "object",
+        "required": [
+          "id",
+          "titel",
+          "status",
+          "einsatzOrt",
+          "fortschrittProzent"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "titel": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AuftragStatus"
+          },
+          "einsatzOrt": {
+            "type": "string",
+            "maxLength": 100,
+            "nullable": true
+          },
+          "fortschrittProzent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          }
+        }
+      },
+      "Dashboard": {
+        "type": "object",
+        "required": [
+          "stand",
+          "kennzahlen",
+          "anfragenNachStatus",
+          "auftraegeNachStatus",
+          "aufgaben",
+          "nachtraege",
+          "finanzen",
+          "letzteAnfragen",
+          "laufendeAuftraege",
+          "naechsteTermine"
+        ],
+        "properties": {
+          "stand": {
+            "type": "string"
+          },
+          "kennzahlen": {
+            "type": "object",
+            "required": [
+              "offeneAnfragen",
+              "angebotswertCent",
+              "auftragswertCent",
+              "fortschrittProzent"
+            ],
+            "properties": {
+              "offeneAnfragen": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000000
+              },
+              "angebotswertCent": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000000000
+              },
+              "auftragswertCent": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000000000
+              },
+              "fortschrittProzent": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100,
+                "nullable": true
+              }
+            }
+          },
+          "anfragenNachStatus": {
+            "type": "object",
+            "required": [
+              "erfasst",
+              "rueckfrage",
+              "geprueft",
+              "angebot_erstellt",
+              "abgelehnt"
+            ],
+            "properties": {
+              "erfasst": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000000
+              },
+              "rueckfrage": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000000
+              },
+              "geprueft": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000000
+              },
+              "angebot_erstellt": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000000
+              },
+              "abgelehnt": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000000
+              }
+            }
+          },
+          "auftraegeNachStatus": {
+            "type": "object",
+            "required": [
+              "angelegt",
+              "geplant",
+              "in_arbeit",
+              "abgeschlossen",
+              "storniert"
+            ],
+            "properties": {
+              "angelegt": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000000
+              },
+              "geplant": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000000
+              },
+              "in_arbeit": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000000
+              },
+              "abgeschlossen": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000000
+              },
+              "storniert": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000000
+              }
+            }
+          },
+          "aufgaben": {
+            "type": "object",
+            "required": [
+              "nachStatus",
+              "naechste"
+            ],
+            "properties": {
+              "nachStatus": {
+                "type": "object",
+                "required": [
+                  "offen",
+                  "in_arbeit",
+                  "erledigt"
+                ],
+                "properties": {
+                  "offen": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000000000
+                  },
+                  "in_arbeit": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000000000
+                  },
+                  "erledigt": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000000000
+                  }
+                }
+              },
+              "naechste": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Aufgabe"
+                }
+              }
+            }
+          },
+          "nachtraege": {
+            "type": "object",
+            "required": [
+              "offen",
+              "freigegeben",
+              "abgelehnt"
+            ],
+            "properties": {
+              "offen": {
+                "type": "object",
+                "required": [
+                  "anzahl",
+                  "summeCent"
+                ],
+                "properties": {
+                  "anzahl": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000000000
+                  },
+                  "summeCent": {
+                    "type": "integer",
+                    "minimum": -1000000000000000,
+                    "maximum": 1000000000000000
+                  }
+                }
+              },
+              "freigegeben": {
+                "type": "object",
+                "required": [
+                  "anzahl",
+                  "summeCent"
+                ],
+                "properties": {
+                  "anzahl": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000000000
+                  },
+                  "summeCent": {
+                    "type": "integer",
+                    "minimum": -1000000000000000,
+                    "maximum": 1000000000000000
+                  }
+                }
+              },
+              "abgelehnt": {
+                "type": "object",
+                "required": [
+                  "anzahl",
+                  "summeCent"
+                ],
+                "properties": {
+                  "anzahl": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000000000
+                  },
+                  "summeCent": {
+                    "type": "integer",
+                    "minimum": -1000000000000000,
+                    "maximum": 1000000000000000
+                  }
+                }
+              }
+            }
+          },
+          "finanzen": {
+            "type": "object",
+            "required": [
+              "einnahmenCent",
+              "ausgabenCent",
+              "saldoCent",
+              "margePromille"
+            ],
+            "properties": {
+              "einnahmenCent": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000000000
+              },
+              "ausgabenCent": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000000000
+              },
+              "saldoCent": {
+                "type": "integer",
+                "minimum": -1000000000000000,
+                "maximum": 1000000000000000
+              },
+              "margePromille": {
+                "type": "integer",
+                "nullable": true
+              }
+            }
+          },
+          "letzteAnfragen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnfrageKurz"
+            }
+          },
+          "laufendeAuftraege": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuftragKurz"
+            }
+          },
+          "naechsteTermine": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Termin"
+            }
+          }
+        }
+      },
+      "Person": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "rolle",
+          "aktiv"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "name": {
+            "type": "string"
+          },
+          "rolle": {
+            "type": "string",
+            "maxLength": 80,
+            "nullable": true
+          },
+          "aktiv": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PersonNeu": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "rolle": {
+            "type": "string",
+            "maxLength": 80,
+            "nullable": true
+          }
+        }
+      },
+      "PersonAenderung": {
+        "type": "object",
+        "additionalProperties": false,
+        "minProperties": 1,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "rolle": {
+            "type": "string",
+            "maxLength": 80,
+            "nullable": true
+          },
+          "aktiv": {
+            "type": "boolean"
+          }
+        }
+      },
+      "TerminPerson": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "Termin": {
+        "type": "object",
+        "required": [
+          "id",
+          "auftragId",
+          "auftragTitel",
+          "einsatzOrt",
+          "titel",
+          "beginn",
+          "ende",
+          "personen"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "auftragId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "auftragTitel": {
+            "type": "string"
+          },
+          "einsatzOrt": {
+            "type": "string",
+            "nullable": true
+          },
+          "titel": {
+            "type": "string"
+          },
+          "beginn": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$",
+            "description": "Ortszeit des Betriebs ohne Zeitzone: JJJJ-MM-TTTHH:MM"
+          },
+          "ende": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$",
+            "description": "Ortszeit des Betriebs ohne Zeitzone: JJJJ-MM-TTTHH:MM"
+          },
+          "personen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TerminPerson"
+            }
+          }
+        }
+      },
+      "TerminNeu": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "titel",
+          "beginn",
+          "ende"
+        ],
+        "properties": {
+          "titel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "beginn": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$",
+            "description": "Ortszeit des Betriebs ohne Zeitzone: JJJJ-MM-TTTHH:MM"
+          },
+          "ende": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$",
+            "description": "Ortszeit des Betriebs ohne Zeitzone: JJJJ-MM-TTTHH:MM"
+          },
+          "personIds": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          }
+        }
+      },
+      "TerminAenderung": {
+        "type": "object",
+        "additionalProperties": false,
+        "minProperties": 1,
+        "properties": {
+          "titel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "beginn": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$",
+            "description": "Ortszeit des Betriebs ohne Zeitzone: JJJJ-MM-TTTHH:MM"
+          },
+          "ende": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$",
+            "description": "Ortszeit des Betriebs ohne Zeitzone: JJJJ-MM-TTTHH:MM"
+          }
+        }
+      },
+      "ZuweisungNeu": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "personId"
+        ],
+        "properties": {
+          "personId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          }
+        }
+      },
+      "WetterTag": {
+        "type": "object",
+        "required": [
+          "datum",
+          "tempMinC",
+          "tempMaxC",
+          "niederschlagMm",
+          "boeMaxKmh",
+          "bewertung",
+          "gruende"
+        ],
+        "properties": {
+          "datum": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "tempMinC": {
+            "type": "number",
+            "nullable": true
+          },
+          "tempMaxC": {
+            "type": "number",
+            "nullable": true
+          },
+          "niederschlagMm": {
+            "type": "number",
+            "minimum": 0
+          },
+          "boeMaxKmh": {
+            "type": "number",
+            "nullable": true
+          },
+          "bewertung": {
+            "type": "string",
+            "enum": [
+              "gut",
+              "eingeschraenkt",
+              "ungeeignet",
+              "unbekannt"
+            ]
+          },
+          "gruende": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "Wetter": {
+        "type": "object",
+        "required": [
+          "ort",
+          "lat",
+          "lon",
+          "quelle",
+          "abgerufenAm",
+          "veraltet",
+          "arbeitszeit",
+          "hinweis",
+          "tage"
+        ],
+        "properties": {
+          "ort": {
+            "type": "string"
+          },
+          "lat": {
+            "type": "number"
+          },
+          "lon": {
+            "type": "number"
+          },
+          "quelle": {
+            "type": "string"
+          },
+          "abgerufenAm": {
+            "type": "string"
+          },
+          "veraltet": {
+            "type": "boolean"
+          },
+          "arbeitszeit": {
+            "type": "string"
+          },
+          "hinweis": {
+            "type": "string"
+          },
+          "tage": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WetterTag"
+            }
+          }
+        }
+      },
+      "Eingang": {
+        "type": "object",
+        "required": [
+          "id",
+          "eingangAm",
+          "quelle",
+          "nachrichtenId",
+          "vonName",
+          "vonEmail",
+          "betreff",
+          "text",
+          "klasse",
+          "punkte",
+          "gruende",
+          "status",
+          "anfrageId",
+          "kunde"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "eingangAm": {
+            "type": "string"
+          },
+          "quelle": {
+            "type": "string",
+            "enum": [
+              "webhook",
+              "einfuegen",
+              "eml"
+            ]
+          },
+          "nachrichtenId": {
+            "type": "string",
+            "nullable": true
+          },
+          "vonName": {
+            "type": "string",
+            "nullable": true
+          },
+          "vonEmail": {
+            "type": "string",
+            "nullable": true
+          },
+          "betreff": {
+            "type": "string",
+            "nullable": true
+          },
+          "text": {
+            "type": "string"
+          },
+          "klasse": {
+            "type": "string",
+            "enum": [
+              "anfrage",
+              "unklar",
+              "sonstiges"
+            ],
+            "description": "Vorsortierung nach Wortliste (Annahme). Sie ersetzt keine Entscheidung eines Menschen."
+          },
+          "punkte": {
+            "type": "integer"
+          },
+          "gruende": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "neu",
+              "uebernommen",
+              "verworfen"
+            ]
+          },
+          "anfrageId": {
+            "type": "integer",
+            "nullable": true
+          },
+          "kunde": {
+            "$ref": "#/components/schemas/Kunde",
+            "description": "Nur was in der Mail wirklich steht: Name und Adresse des Absenders, Telefonnummer aus dem Text"
+          }
+        }
+      },
+      "WebhookMail": {
+        "type": "object",
+        "additionalProperties": false,
+        "minProperties": 1,
+        "description": "Entweder \"eml\" (ganze Mail im Rohformat) oder \"text\" (mit optional von, betreff, nachrichtenId).",
+        "properties": {
+          "eml": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500000
+          },
+          "nachrichtenId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "vonName": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "vonEmail": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "betreff": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100000
+          }
+        }
+      },
+      "MailEinfuegen": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500000,
+            "description": "Mailtext, mit oder ohne Kopfzeilen (Von:, Betreff:), oder eine ganze .eml-Datei als Text"
+          },
+          "quelle": {
+            "type": "string",
+            "enum": [
+              "einfuegen",
+              "eml"
+            ]
+          }
+        }
+      },
+      "BuchungenImport": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "csv"
+        ],
+        "properties": {
+          "csv": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000000,
+            "description": "CSV-Text. Spalten: datum, art (einnahme|ausgabe), kategorie, betrag (zum Beispiel 1.234,56), optional beschreibung und auftragId. Trenner ; , oder Tab. Alles oder nichts: bei einem Fehler wird nichts gespeichert"
+          },
+          "nurPruefen": {
+            "type": "boolean",
+            "default": false,
+            "description": "true: nur prüfen und anzeigen, was passieren würde. Es wird nichts gespeichert"
+          },
+          "doppelte": {
+            "type": "string",
+            "enum": [
+              "ablehnen",
+              "ueberspringen"
+            ],
+            "default": "ablehnen",
+            "description": "Was mit Zeilen passiert, die es schon gibt: ablehnen (nichts wird gespeichert) oder ueberspringen"
+          }
+        }
+      },
+      "ImportZeile": {
+        "type": "object",
+        "required": [
+          "zeile",
+          "status",
+          "datum",
+          "art",
+          "kategorie",
+          "betragCent"
+        ],
+        "properties": {
+          "zeile": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 100000
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "neu",
+              "doppelt"
+            ]
+          },
+          "datum": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "art": {
+            "type": "string",
+            "enum": [
+              "einnahme",
+              "ausgabe"
+            ]
+          },
+          "kategorie": {
+            "type": "string"
+          },
+          "betragCent": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000000
+          }
+        }
+      },
+      "BuchungenImportErgebnis": {
+        "type": "object",
+        "required": [
+          "nurPruefen",
+          "geprueft",
+          "angelegt",
+          "uebersprungen",
+          "summeEinnahmenCent",
+          "summeAusgabenCent",
+          "zeilen"
+        ],
+        "properties": {
+          "nurPruefen": {
+            "type": "boolean"
+          },
+          "geprueft": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "angelegt": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "uebersprungen": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "summeEinnahmenCent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000000000
+          },
+          "summeAusgabenCent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000000000
+          },
+          "zeilen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportZeile"
+            }
+          }
+        }
+      },
+      "AnfragenImport": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "anfragen"
+        ],
+        "properties": {
+          "anfragen": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/AnfrageNeu"
+            },
+            "description": "Die Quelle wird immer auf \"import\" gesetzt"
+          },
+          "nurPruefen": {
+            "type": "boolean",
+            "default": false,
+            "description": "true: nur prüfen und anzeigen, was passieren würde. Es wird nichts gespeichert"
+          },
+          "doppelte": {
+            "type": "string",
+            "enum": [
+              "ablehnen",
+              "ueberspringen"
+            ],
+            "default": "ablehnen",
+            "description": "Was mit Zeilen passiert, die es schon gibt: ablehnen (nichts wird gespeichert) oder ueberspringen"
+          }
+        }
+      },
+      "AnfragenImportErgebnis": {
+        "type": "object",
+        "required": [
+          "nurPruefen",
+          "geprueft",
+          "angelegt",
+          "uebersprungen",
+          "ids"
+        ],
+        "properties": {
+          "nurPruefen": {
+            "type": "boolean"
+          },
+          "geprueft": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "angelegt": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "uebersprungen": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          }
+        }
+      },
+      "DatenExport": {
+        "type": "object",
+        "required": [
+          "exportVersion",
+          "erstelltAm",
+          "anfragen",
+          "angebote",
+          "auftraege",
+          "buchungen",
+          "personen",
+          "termine",
+          "aufgaben",
+          "nachtraege"
+        ],
+        "properties": {
+          "exportVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
+          },
+          "erstelltAm": {
+            "type": "string"
+          },
+          "anfragen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Anfrage"
+            }
+          },
+          "angebote": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Angebot"
+            }
+          },
+          "auftraege": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Auftrag"
+            }
+          },
+          "buchungen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Buchung"
+            }
+          },
+          "personen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Person"
+            }
+          },
+          "termine": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Termin"
+            }
+          },
+          "aufgaben": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Aufgabe"
+            }
+          },
+          "nachtraege": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Nachtrag"
+            }
+          }
+        }
+      }
+    }
+  }
+}

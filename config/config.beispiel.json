@@ -1,0 +1,7 @@
+{
+  "port": 8090,
+  "host": "127.0.0.1",
+  "datenordner": "daten",
+  "zugaenge": [],
+  "wetter": { "ort": "Bayreuth", "lat": 49.94, "lon": 11.58 }
+}

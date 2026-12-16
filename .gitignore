@@ -1,0 +1,9 @@
+config/config.json
+daten/
+node_modules/
+config/config.demo.json
+daten-demo/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+.env
