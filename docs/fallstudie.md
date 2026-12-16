@@ -18,7 +18,7 @@ Ich habe die fachlichen Übergaben zwischen Aufmaß, Angebot, Freigabe und Einsa
 | --- | --- | --- |
 | Anfrage erfassen | Sind Maße und Leistungen vollständig? | Erfasste Anfrage oder Rückfrage |
 | Angebot berechnen | Welche Arbeiten, Materialmengen und Pauschalen ergeben sich aus dem Aufmaß? | Nachvollziehbare Positionen und Summe |
-| Redaktion der Angebote | Wer gibt den Entwurf frei und ist die Annahme dokumentiert? | Freigegebenes und anschließend angenommenes Angebot |
+| Angebotsfreigabe | Wer gibt den Entwurf frei und ist die Annahme dokumentiert? | Freigegebenes und anschließend angenommenes Angebot |
 | Auftrag und Termin | Wer übernimmt den Einsatz und ist die Person verfügbar? | Geplanter Auftrag mit Termin und Zuweisung |
 | Nachträge und Buchungen | Welche Änderungen und Einnahmen oder Ausgaben gehören zum Auftrag? | Auftragsbezogene Übersicht |
 
@@ -35,4 +35,10 @@ Die Tests decken die Angebotsregeln, Statuswechsel, Datenbankmigrationen, Rollen
 
 ## Nächster Pilot
 
-Ein sinnvoller Pilot würde einen Angebotstyp im Malerhandwerk auswählen und die Rückfragen, aktive Bearbeitungszeit und Korrekturen am Angebotsentwurf erfassen. Anschließend ließe sich prüfen, wo die Übergabe an Terminplanung und Buchhaltung heute Nacharbeit verursacht und welche Schnittstelle gebraucht wird.
+Ein Pilot könnte mit einem Angebotstyp beginnen, beispielsweise Wände und Decke eines einzelnen Raums streichen. Dieselben Falltypen werden im bisherigen Ablauf und im Prototyp bearbeitet. Für jeden Fall werden drei Punkte festgehalten:
+
+- **Aufmaß:** Welche Angaben fehlen bei Eingang und wie viele Rückfragen entstehen?
+- **Kalkulation:** Wie lange arbeitet das Büro aktiv am Angebot und welche Positionen muss es korrigieren?
+- **Übergabe:** Welche Angaben müssen nach der Angebotsannahme für Terminplanung oder Buchhaltung erneut erfasst werden?
+
+Die Ergebnisse liefern eine Grundlage dafür, ob eine Integration sinnvoll ist und welche Schnittstelle den größten manuellen Schritt abdecken würde.

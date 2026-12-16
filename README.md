@@ -20,13 +20,19 @@ Die Aufnahmen zeigen denselben fiktiven Malerauftrag. In der [Live-Demo](https:/
 
 Ich habe den Ablauf für ein Malergewerk von Anfrage und Aufmaß bis zur Auftrags- und Terminplanung ausgearbeitet und als Prototyp umgesetzt. Dazu gehören die nachvollziehbare Angebotskalkulation, Freigabeschritte, auftragsbezogene Buchungen und die dokumentierte API. Der veröffentlichte Stand wurde mit 91 automatisierten Tests und einem lokalen Erststart geprüft.
 
-## In drei Minuten durchspielen
+## Einen Beispielauftrag prüfen
 
-1. Übernimm die fiktive Anfrage für ein Wohnzimmer und trage die Maße ein. Lass für einen Fehlerfall zuerst die Höhe leer.
-2. Berechne den Angebotsentwurf, prüfe die Positionen und gib ihn frei. Bestätige anschließend die fiktive Annahme.
-3. Lege den Auftrag an, plane den Einsatz und erfasse eine Beispielbuchung. Der Vorgang lässt sich als JSON herunterladen.
+1. Öffne die [Browser-Demo](https://callmeludii.github.io/auftragswerk-demo/#demo). Lass die Höhe im vorbelegten Aufmaß leer und berechne das Angebot. Der Vorgang bleibt wegen der fehlenden Angabe im Aufmaß.
+2. Trage wieder **2,5 m** Höhe ein und lass Wände und Decke ausgewählt. Der fiktive Standardfall ergibt **845,79 € brutto**. Die Positionen für Arbeit, Material und Anfahrt sind einzeln sichtbar.
+3. Gib den Entwurf frei und bestätige anschließend die fiktive Annahme. Lege den Auftrag an, trage einen Einsatztermin ein und buche die Materialausgabe. Der JSON-Export enthält den entstandenen Demo-Vorgang.
 
-Die Live-Demo nutzt **dieselbe Angebotsberechnung wie der lokale Server**. Sie führt die nachfolgenden Statuswechsel im Browser vor. Die vollständige lokale Demo enthält außerdem Dashboard, Posteingang, Terminlisten und weitere fiktive Aufträge.
+Die Preise dienen ausschließlich der Vorführung. Die Browser-Demo nutzt **dieselbe Angebotsberechnung wie der lokale Server**. Sie führt die nachfolgenden Statuswechsel im aktuellen Tab vor.
+
+| Zugang | Dafür ist er gedacht |
+| --- | --- |
+| [Browser-Demo](https://callmeludii.github.io/auftragswerk-demo/#demo) | Ein geführter Beispielvorgang mit Fehlerprobe, Kalkulation und JSON-Export |
+| [Lokale App](docs/lokal-starten.md) | Mehrere fiktive Auftragsstände in SQLite, Dashboard, Termine und Posteingang |
+| [Lokale API](docs/api.md) | Dokumentierte Endpunkte, Rollen und lesende Beispielaufrufe für Integrationen |
 
 ## Lokale Anwendung
 

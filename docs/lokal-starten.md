@@ -5,8 +5,9 @@
 1. Klone das Repository oder entpacke den GitHub-Download.
 2. Installiere Node.js ab Version 24. Öffne ein Terminal im Projektordner und führe `npm run demo` aus.
 3. Öffne **http://127.0.0.1:8091/**. Melde dich mit dem beim ersten Start im Terminal gezeigten Zugangstoken an.
-4. Öffne im Dashboard den Auftrag **Wohnung Beispielstadt**. Vergleiche Fortschritt, Termine, Personen, Nachträge und Buchungen.
-5. Wechsle in den Posteingang. Öffne die fiktive Anfrage **Anfrage: Kinderzimmer und Flur streichen** und prüfe, welche Angaben noch ergänzt werden müssen.
+4. Suche im Dashboard unter den laufenden Aufträgen nach **Wohnung Beispielstadt**. Vergleiche den Fortschritt mit den anstehenden Terminen und offenen Nachträgen in der Übersicht.
+5. Wechsle zu **Termine**, um die Einsätze und zugewiesenen Personen zu prüfen. Unter **Posteingang** findest du die vorbereitete E-Mail **Anfrage: Kinderzimmer und Flur streichen** zur manuellen Sichtung.
+6. Unter **Daten** kannst du den Export der Demo-Daten ausprobieren. Der [API-Einstieg](api.md) zeigt zusätzlich einen lesenden Zugriff mit dem lokalen Token.
 
 Der Start erzeugt `config/config.demo.json` und `daten-demo/`. Die Konfiguration enthält die lokale Zugangskonfiguration. Die Datenbank enthält erst die Beispielvorgänge und später deine lokalen Änderungen. Die Dateien werden von Git ignoriert.
 
