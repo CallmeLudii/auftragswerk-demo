@@ -25,6 +25,38 @@ Ein Wohnzimmer ist 5,00 m lang, 4,00 m breit und 2,50 m hoch. Fenster und Türen
 | Umsatzsteuer | 710,75 € × 19 %, auf Cent gerundet | 135,04 € |
 | **Brutto** | 710,75 € + 135,04 € | **845,79 €** |
 
+## Handrechnung und Auftragswerk im direkten Vergleich
+
+Ich habe die drei fiktiven Varianten aus derselben Preisliste und denselben Aufmaßen Schritt für Schritt berechnet. Der Vergleich beginnt beim vollständigen Aufmaß und endet beim Bruttobetrag des Angebotsentwurfs. Die erfassten Rechenschritte messen den Aufwand für die Kalkulation. Die Eingabe, fachliche Kontrolle und Freigabe bleiben eigene Arbeitsschritte.
+
+| Variante | Von Hand netto | Von Hand brutto | Auftragswerk brutto | Abweichung | Zwischenergebnisse von Hand |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Wohnzimmer, nur Wände | 480,75 € | 572,09 € | 572,09 € | 0,00 € | 7 |
+| Wohnzimmer, Wände und Decke | 710,75 € | 845,79 € | 845,79 € | 0,00 € | 11 |
+| Wohnzimmer und Flur, Wände und Decken | 1.096,96 € | 1.305,38 € | 1.305,38 € | 0,00 € | 19 |
+
+Pro bearbeiteter Fläche zählen vier Ergebnisse: Fläche, Arbeitskosten, Materialmenge und Materialkosten. Pro Angebot zählen außerdem Netto, Umsatzsteuer und Brutto. Die Anfahrt wird einmal in die Nettosumme eingetragen. Auftragswerk erzeugt diese Ergebnisse mit **einer Angebotsberechnung je vollständig erfasstem Vorgang** und weist die Positionen zum Prüfen aus.
+
+### Variante mit nur einer Fläche
+
+Bei 41,50 m² Wandfläche ergeben sich 311,25 € Arbeit, 10,375 l Materialverbrauch und 124,50 € Materialkosten. Mit 45,00 € Anfahrt sind das 480,75 € netto. Nach Rundung der Umsatzsteuer auf 91,34 € ergibt sich **572,09 € brutto**.
+
+### Variante mit Rundung im zweiten Raum
+
+Für den Flur ergeben sich 27,46 m² Wandfläche nach Abzug und 8,51 m² Deckenfläche. Die exakte Deckenfläche von 8,505 m² wird vor der Preisberechnung auf 8,51 m² gerundet.
+
+| Zusätzliche Flurposition | Rechenweg | Betrag |
+| --- | --- | ---: |
+| Wände streichen | 27,46 m² × 7,50 €/m² | 205,95 € |
+| Material Wände | 6,865 l × 12,00 €/l | 82,38 € |
+| Decke streichen | 8,51 m² × 8,50 €/m², auf Cent gerundet | 72,34 € |
+| Material Decke | 8,51 m² × 2 × 0,125 l/m² ergibt gerundet 2,128 l. Das ergibt bei 12,00 €/l gerundet 25,54 €. | 25,54 € |
+| **Flur gesamt** | Summe der vier zusätzlichen Positionen | **386,21 €** |
+
+Damit ergeben sich 710,75 € + 386,21 € = **1.096,96 € netto**. Die Anfahrt bleibt einmalig. Hinzu kommen **208,42 € Umsatzsteuer**, insgesamt **1.305,38 € brutto**.
+
+Die Rundung hat eine prüfbare Auswirkung. Würde man die ungerundete Flur-Deckenfläche von 8,505 m² in die Arbeits- und Materialkosten übernehmen, ergäbe sich bei sonst gleichem Vorgehen ein Bruttobetrag von 1.305,29 €. Die Abweichung von 0,09 € zeigt, warum die festgelegte Rundungsreihenfolge wichtig ist.
+
 ## Ergebnis je Fall
 
 Die drei gültigen Varianten wurden im Node.js-Kern, mit der ausgelieferten Browser-Kalkulation und über die lokale API geprüft. Jede Position, Menge und Summe wurde mit der unabhängigen [Python-Gegenrechnung](../tests/python/gegenrechnung.py) verglichen. Den Standardfall und beide Fehlerfälle habe ich zusätzlich in der öffentlichen Browser-Demo durchgespielt.

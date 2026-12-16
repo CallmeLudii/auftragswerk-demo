@@ -36,7 +36,7 @@ Die Preise dienen ausschließlich der Vorführung. Die Browser-Demo nutzt **dies
 
 ## Geprüfter Praxisfall
 
-Für das fiktive Wohnzimmer-Angebot stimmen Handrechnung, Browser-Kalkulation und lokale API bei **845,79 € brutto** überein. Zwei weitere Varianten wurden mit einer unabhängigen Python-Rechnung verglichen. Fehlende Höhe und ein zu großer Flächenabzug wurden vor der Angebotserstellung abgefangen. [Praxistest mit Handrechnung, technischen Messwerten und Anleitung zur Wiederholung](docs/praxistest.md).
+Für das fiktive Wohnzimmer-Angebot stimmen Handrechnung, Browser-Kalkulation und lokale API bei **845,79 € brutto** überein. Auch bei den zwei weiteren Varianten stimmen Handrechnung, Anwendung und unabhängige Python-Gegenrechnung überein. Je nach Variante entstehen von Hand 7, 11 oder 19 berechnete Zwischenergebnisse. Fehlende Höhe und ein zu großer Flächenabzug wurden vor der Angebotserstellung abgefangen. [Praxistest mit Handrechnung, technischen Messwerten und Anleitung zur Wiederholung](docs/praxistest.md).
 
 ## Lokale Anwendung
 
