@@ -8,6 +8,18 @@ Auftragswerk ist ein Prototyp für das Malerhandwerk. Er verbindet Anfrage, Aufm
 
 [Live-Demo starten](https://callmeludii.github.io/auftragswerk-demo/#demo) · [Fallstudie lesen](docs/fallstudie.md) · [Lokal starten](docs/lokal-starten.md) · [API-Dokumentation](docs/api.md)
 
+## Einblick in die Live-Demo
+
+| Angebotskalkulation | Einsatzplanung |
+| --- | --- |
+| ![Angebotsentwurf mit Arbeit, Material, Anfahrt und ausgewiesener Summe](docs/assets/auftragswerk-angebot.jpg) | ![Angelegter Demo-Auftrag mit Einsatzdatum und zugewiesener Person](docs/assets/auftragswerk-termin.jpg) |
+
+Die Aufnahmen zeigen denselben fiktiven Malerauftrag. In der [Live-Demo](https://callmeludii.github.io/auftragswerk-demo/#demo) kannst du beide Schritte selbst ausführen.
+
+## Mein Beitrag
+
+Ich habe den Ablauf für ein Malergewerk von Anfrage und Aufmaß bis zur Auftrags- und Terminplanung ausgearbeitet und als Prototyp umgesetzt. Dazu gehören die nachvollziehbare Angebotskalkulation, Freigabeschritte, auftragsbezogene Buchungen und die dokumentierte API. Der veröffentlichte Stand wurde mit 91 automatisierten Tests und einem lokalen Erststart geprüft.
+
 ## In drei Minuten durchspielen
 
 1. Übernimm die fiktive Anfrage für ein Wohnzimmer und trage die Maße ein. Lass für einen Fehlerfall zuerst die Höhe leer.

@@ -8,6 +8,10 @@
 
 Eine Maleranfrage kommt zunächst mit unterschiedlichen Angaben an. Für einen prüfbaren Angebotsentwurf braucht das Büro ein vollständiges Aufmaß und eine nachvollziehbare Preisgrundlage. Nach Annahme des Angebots benötigt die Einsatzplanung denselben Vorgang mit Terminen und zugewiesenen Personen. Auftragswerk bildet diese Übergaben in einem Prototyp ab.
 
+## Mein Beitrag
+
+Ich habe die fachlichen Übergaben zwischen Aufmaß, Angebot, Freigabe und Einsatzplanung in einem Prototyp abgebildet. Der lokale Stand enthält die Oberfläche, die dokumentierte API und fiktive Beispielvorgänge. In der Live-Demo steckt dieselbe Angebotsberechnung wie im lokalen Server.
+
 ## Der Ablauf
 
 | Schritt | Entscheidung | Ergebnis |
