@@ -16,6 +16,8 @@ const { baueHandlers, startDaten } = require('./handlers');
 const { legeZugangAn } = require('./zugang');
 
 const WURZEL = path.join(__dirname, '..');
+/* Zwei Ziele ohne Netz: eins im Arbeitsspeicher (Test) und eine CSV-Datei in daten-demo\ausgang. */
+const DEMO_AUSGANG = { ziele: [{ name: 'probe', typ: 'test', ereignisse: ['*'] }, { name: 'tabelle', typ: 'csv', datei: 'ereignisse.csv', ereignisse: ['*'] }] };
 const DEMO_CONFIG = path.join(WURZEL, 'config', 'config.demo.json');
 const DEMO_ORDNER = path.join(WURZEL, 'daten-demo');
 
@@ -131,7 +133,7 @@ function fuelleDemo(db, jetzt) {
 
   /* Posteingang: erfundene Mails, die Newsletter-Mail ist schon verworfen (Anfragen werden hier nicht angelegt, das bliebe sonst nicht bei den Kennzahlen) */
   const mail = text => rufe('posteingangEinfuegen', { body: { text } });
-  mail('From: Karin Beispielfrau <karin@beispiel.example>\nSubject: Anfrage: Kinderzimmer und Flur streichen\n\nGuten Tag, wir möchten im Haus das Kinderzimmer (ca. 14 m²) und den Flur streichen lassen. Bitte schicken Sie uns ein Angebot.');
+  mail('From: Karin Beispielfrau <karin@beispiel.example>\nSubject: Anfrage: Kinderzimmer und Flur streichen\n\nGuten Tag, wir möchten im Haus das Kinderzimmer (ca. 14 m²) und den Flur streichen lassen. Bitte schicken Sie uns ein Angebot. Telefon: 0921 555 0199');
   const news = mail('From: Newsletter Farbenwelt <newsletter@farben.example>\nSubject: Dezember-Angebote bei Farbenwelt\n\nSparen Sie jetzt. Hier abmelden: unsubscribe');
   mail('From: Dieter Probe <dieter@probe.example>\nSubject: Frage zu Terminen\n\nHallo, haben Sie nächste Woche Zeit für eine Besichtigung der Wand im Treppenhaus? Danke.');
   mail('From: Familie Muster <fam@muster.example>\nSubject: Fassade streichen\n\nHallo, unsere Fassade (ca. 90 qm) braucht einen neuen Anstrich. Können Sie ein Angebot machen?');
@@ -145,7 +147,7 @@ function main() {
   let token = null;
   if (!fs.existsSync(DEMO_CONFIG)) {
     fs.mkdirSync(path.dirname(DEMO_CONFIG), { recursive: true });
-    fs.writeFileSync(DEMO_CONFIG, JSON.stringify({ port: 8091, host: '127.0.0.1', datenordner: 'daten-demo', zugaenge: [], eingang: { geheimnis: require('node:crypto').randomBytes(24).toString('hex') } }, null, 2) + '\n', { mode: 0o600 });
+    fs.writeFileSync(DEMO_CONFIG, JSON.stringify({ port: 8091, host: '127.0.0.1', datenordner: 'daten-demo', zugaenge: [], wetter: { ort: 'Bayreuth', lat: 49.94, lon: 11.58 }, eingang: { geheimnis: require('node:crypto').randomBytes(24).toString('hex') }, ausgang: DEMO_AUSGANG }, null, 2) + '\n');
     token = legeZugangAn(DEMO_CONFIG, 'demo', 'admin');
   }
   const dbPfad = path.join(DEMO_ORDNER, 'auftragswerk.sqlite');

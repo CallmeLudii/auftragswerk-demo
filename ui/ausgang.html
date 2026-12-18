@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Auftragswerk: Ausgang</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <header class="kopf">
+    <span class="marke">Auftragswerk<small>Arbeitstitel</small></span>
+    <nav class="nav" aria-label="Bereiche">
+      <a href="/">Übersicht</a>
+      <a href="/posteingang.html">Posteingang</a>
+      <a href="/termine.html">Terminplan</a>
+      <a href="/daten.html">Import/Export</a>
+      <a href="/ausgang.html" aria-current="page">Ausgang</a>
+    </nav>
+    <span class="platz"></span>
+    <span class="wer" id="wer"></span>
+    <button class="knopf" id="abmelden" type="button">Abmelden</button>
+  </header>
+  <main class="seite">
+    <div class="seitenkopf"><h1>Ausgang</h1></div>
+    <div class="meldung fehler" id="fehler" role="alert" hidden></div>
+    <p class="klein">Hier siehst Du, welche Ereignisse das Tool an andere Programme meldet (zum Beispiel an n8n). Gesendet werden nur Nummern und Status, nie Namen oder Beträge. Die Ziele stehen in der Konfigurationsdatei und lassen sich hier nicht ändern. Das Geheimnis eines Ziels wird nie angezeigt.</p>
+    <section class="karte">
+      <h2>Ziele</h2>
+      <div id="ziele" aria-live="polite"></div>
+    </section>
+    <section class="karte">
+      <h2>Lieferungen</h2>
+      <p class="klein">Ein Ereignis wird bis zu sechs Mal versucht (nach 1 Minute, 5 Minuten, 30 Minuten, 2 Stunden und 12 Stunden). Danach steht es auf „aufgegeben“ und lässt sich von Hand erneut senden. Dasselbe Ereignis kann beim Empfänger zweimal ankommen. Er erkennt es an der ereignisId.</p>
+      <div class="werkzeuge">
+        <span id="zaehler" class="chips"></span>
+        <button class="knopf" id="jetzt" type="button">Jetzt senden</button>
+        <button class="knopf" id="neu" type="button">Neu laden</button>
+      </div>
+      <div id="liste" aria-live="polite"></div>
+    </section>
+  </main>
+  <script type="module" src="/ausgang.js"></script>
+</body>
+</html>

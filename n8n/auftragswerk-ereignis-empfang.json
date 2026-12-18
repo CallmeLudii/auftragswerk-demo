@@ -1,0 +1,381 @@
+{
+  "name": "Auftragswerk Ereignis-Empfang",
+  "nodes": [
+    {
+      "id": "00000000-0000-4000-8000-000000000420",
+      "name": "Überblick",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -128,
+        -336
+      ],
+      "parameters": {
+        "content": "**Ziel:** Ereignisse von Auftragswerk (Angebot freigegeben, Auftrag angelegt, …) annehmen, die Echtheit prüfen und weitergeben. Es kommen nur Nummern und Status an, keine Namen oder Beträge.\nEingang → Vorbereiten → Signatur → Weiche → Dein Ablauf → Antwort",
+        "width": 640,
+        "height": 160,
+        "color": 7
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000417",
+      "name": "Abschnitt 1 Annehmen",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -128,
+        -112
+      ],
+      "parameters": {
+        "content": "## Annehmen",
+        "width": 704,
+        "height": 448,
+        "color": 4
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000418",
+      "name": "Abschnitt 2 Echtheit prüfen",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        640,
+        -112
+      ],
+      "parameters": {
+        "content": "## Echtheit prüfen",
+        "width": 704,
+        "height": 448,
+        "color": 6
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000419",
+      "name": "Abschnitt 3 Verarbeiten und antworten",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1408,
+        -112
+      ],
+      "parameters": {
+        "content": "## Verarbeiten und antworten",
+        "width": 704,
+        "height": 864,
+        "color": 4
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000401",
+      "name": "1 Ereignis-Eingang",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "auftragswerk-ereignis",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "00000000-0000-4000-8000-000000000499"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000402",
+      "name": "2 Paket vorbereiten",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        352,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const e = $input.first().json;\nconst kopf = e.headers || {};\n// Auftragswerk sendet mit JSON.stringify. Dieselbe Umwandlung ergibt wieder genau den gesendeten Text.\nconst roh = JSON.stringify(e.body);\nconst zeit = String(kopf['x-auftragswerk-zeitstempel'] || '');\nconst alter = Math.floor(Date.now() / 1000) - Number(zeit);\nreturn [{ json: {\n  roh, zeit,\n  signaturKopf: String(kopf['x-auftragswerk-signatur'] || ''),\n  alterOk: /^\\d{9,12}$/.test(zeit) && Math.abs(alter) <= 300,\n  ereignis: e.body && e.body.ereignis,\n  ereignisId: e.body && e.body.ereignisId,\n  daten: e.body && e.body.daten\n} }];"
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000403",
+      "name": "3 Signatur rechnen",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        768,
+        0
+      ],
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.zeit + '.' + $json.roh }}",
+        "dataPropertyName": "signatur",
+        "secret": "={{ $env.AUFTRAGSWERK_EREIGNIS_GEHEIMNIS }}",
+        "encoding": "hex"
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000406",
+      "name": "4 If Stempel stimmt",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "00000000-0000-4000-8000-000000000404",
+              "leftValue": "={{ $json.alterOk }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000000405",
+              "leftValue": "={{ 'sha256=' + $json.signatur }}",
+              "rightValue": "={{ $json.signaturKopf }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000407",
+      "name": "5 Dein Ablauf",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1536,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000408",
+      "name": "6 Antwort 200",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1888,
+        0
+      ],
+      "parameters": {
+        "respondWith": "noData",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000409",
+      "name": "7 Antwort 401",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1536,
+        416
+      ],
+      "parameters": {
+        "respondWith": "noData",
+        "options": {
+          "responseCode": 401
+        }
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000410",
+      "name": "Zettel 1 Ereignis-Eingang",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -96,
+        128
+      ],
+      "parameters": {
+        "content": "### 1 · Webhook: Ereignis-Eingang\n**Was passiert:** Eine Tür, an der Auftragswerk klopft, wenn etwas passiert (zum Beispiel Angebot freigegeben).\n**Rein:** das Paket von Auftragswerk\n**Raus:** Inhalt und Kopfzeilen\n[TODO: Adresse dieser Tür als „url“ in config.json unter ausgang.ziele eintragen]",
+        "width": 288,
+        "height": 176,
+        "color": 7
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000411",
+      "name": "Zettel 2 Paket vorbereiten",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        256,
+        128
+      ],
+      "parameters": {
+        "content": "### 2 · Code: Paket vorbereiten\n**Was passiert:** Holt Zeit und Stempel aus den Kopfzeilen, baut den Text wieder zusammen und prüft, ob die Zeit höchstens 5 Minuten alt ist.\n**Rein:** Inhalt und Kopfzeilen\n**Raus:** roh, zeit, signaturKopf, alterOk, ereignis, ereignisId, daten",
+        "width": 288,
+        "height": 176,
+        "color": 7
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000412",
+      "name": "Zettel 3 Signatur rechnen",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        672,
+        128
+      ],
+      "parameters": {
+        "content": "### 3 · Crypto: Signatur rechnen\n**Was passiert:** Rechnet aus Zeit, Text und Geheimnis den Stempel selbst nach. Wie ein Siegel, das nur mit dem richtigen Stempel passt.\n**Rein:** roh und zeit\n**Raus:** dazu der selbst gerechnete Stempel (signatur)\n[TODO: Geheimnis als n8n-Variable AUFTRAGSWERK_EREIGNIS_GEHEIMNIS hinterlegen, nie auf den Zettel schreiben]",
+        "width": 288,
+        "height": 176,
+        "color": 7
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000413",
+      "name": "Zettel 4 If Stempel stimmt",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1024,
+        128
+      ],
+      "parameters": {
+        "content": "### 4 · If: Stempel stimmt?\n**Was passiert:** Weiche. Nur wenn die Zeit frisch ist und der Stempel gleich ist, geht es oben weiter.\n**Rein:** signatur, signaturKopf, alterOk\n**Raus:** oben echt, unten unecht\n[TODO: Der Vergleich ist nicht zeitkonstant. Im Heimnetz reicht das, bei Zugang aus dem Internet eine Code-Node mit crypto.timingSafeEqual nehmen]",
+        "width": 288,
+        "height": 176,
+        "color": 7
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000414",
+      "name": "Zettel 5 Dein Ablauf",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1440,
+        128
+      ],
+      "parameters": {
+        "content": "### 5 · NoOp: Dein Ablauf\n**Was passiert:** Platzhalter. Hier hängst Du an, was passieren soll, zum Beispiel eine Nachricht. Mehrfach gesendete Ereignisse erkennst Du an ereignisId.\n**Rein:** ereignis, ereignisId, daten\n**Raus:** unverändert\n[TODO: ereignisId merken und doppelte überspringen]",
+        "width": 288,
+        "height": 176,
+        "color": 7
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000415",
+      "name": "Zettel 6 Antwort 200",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1792,
+        128
+      ],
+      "parameters": {
+        "content": "### 6 · Antwort: 200\n**Was passiert:** Sagt Auftragswerk „angekommen“. Ohne 2xx sendet Auftragswerk bis zu sechs Mal neu.\n**Rein:** nichts\n**Raus:** Status 200",
+        "width": 288,
+        "height": 176,
+        "color": 7
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000416",
+      "name": "Zettel 7 Antwort 401",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1440,
+        544
+      ],
+      "parameters": {
+        "content": "### 7 · Antwort: 401\n**Was passiert:** Sagt Auftragswerk „abgelehnt“, wenn Stempel oder Zeit nicht stimmen. Es passiert nichts weiter.\n**Rein:** nichts\n**Raus:** Status 401",
+        "width": 288,
+        "height": 176,
+        "color": 7
+      }
+    }
+  ],
+  "connections": {
+    "1 Ereignis-Eingang": {
+      "main": [
+        [
+          {
+            "node": "2 Paket vorbereiten",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2 Paket vorbereiten": {
+      "main": [
+        [
+          {
+            "node": "3 Signatur rechnen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3 Signatur rechnen": {
+      "main": [
+        [
+          {
+            "node": "4 If Stempel stimmt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4 If Stempel stimmt": {
+      "main": [
+        [
+          {
+            "node": "5 Dein Ablauf",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "7 Antwort 401",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "5 Dein Ablauf": {
+      "main": [
+        [
+          {
+            "node": "6 Antwort 200",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

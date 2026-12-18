@@ -25,6 +25,9 @@ function main() {
 
   const app = createApp({ db, config, log: t => console.log(`${new Date().toISOString()} ${t}`) });
   const server = http.createServer(app.handle);
+  /* Ausgang: fällige Ereignisse alle 10 Sekunden senden (nur wenn Ziele eingerichtet sind). */
+  const takt = app.ausgang.anzahlZiele ? setInterval(() => { app.ausgang.verarbeite().catch(e => console.error('Ausgang: ' + e.message)); }, 10000) : null;
+  if (takt) takt.unref();
   server.requestTimeout = 30000;
   server.listen(config.port, config.host, () => {
     const a = server.address();
@@ -34,6 +37,7 @@ function main() {
     if (!['127.0.0.1', '::1', 'localhost'].includes(config.host)) {
       console.log('ACHTUNG: Der Server hört nicht nur auf diesem Rechner. Ohne Verschlüsselung (TLS-Proxy) nicht ins Internet stellen.');
     }
+    if (app.ausgang.anzahlZiele) console.log(`Ausgang: ${app.ausgang.anzahlZiele} Ziel(e) eingerichtet.`);
     console.log('Zum Beenden Strg+C drücken.');
   });
   const ende = () => { server.close(() => { db.close(); process.exit(0); }); setTimeout(() => process.exit(0), 3000).unref(); };

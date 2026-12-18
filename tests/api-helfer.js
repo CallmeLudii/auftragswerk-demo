@@ -13,7 +13,7 @@ const sha = t => crypto.createHash('sha256').update(t).digest('hex');
 
 const TOKEN = { admin: 'test-admin', buero: 'test-buero', erfassen: 'test-erfassen', lesen: 'test-lesen' };
 
-async function starte({ vorbereiten, wetterConfig, eingangConfig, ...optionen } = {}) {
+async function starte({ vorbereiten, wetterConfig, eingangConfig, ausgangConfig, datenordner, ...optionen } = {}) {
   const db = oeffne(':memory:');
   migriere(db, { ordner: ORDNER });
   let tick = 0;
@@ -22,10 +22,11 @@ async function starte({ vorbereiten, wetterConfig, eingangConfig, ...optionen } 
   if (vorbereiten) vorbereiten(db, jetzt);
   const beobachtet = [];
   const config = {
-    port: 0, host: '127.0.0.1', datenordner: '.',
+    port: 0, host: '127.0.0.1', datenordner: datenordner || '.',
     zugaenge: Object.entries(TOKEN).map(([rolle, t]) => ({ name: `zugang-${rolle}`, rolle, tokenSha256: sha(t) })),
     wetter: wetterConfig || null,
-    eingang: eingangConfig || null
+    eingang: eingangConfig || null,
+    ausgang: ausgangConfig || null
   };
   const app = createApp({ db, config, jetzt, pruefeAntworten: true, beobachter: b => beobachtet.push(b), ...optionen });
   const server = http.createServer(app.handle);
@@ -60,6 +61,28 @@ async function starte({ vorbereiten, wetterConfig, eingangConfig, ...optionen } 
   return { db, app, aufruf, roh, stop, beobachtet, basis };
 }
 
+/* Ein kleiner Empfänger, der alles aufzeichnet. antworten: Liste von Statuscodes, die der Reihe nach beantwortet werden, danach standard. */
+async function starteEmpfaenger() {
+  const e = { anfragen: [], antworten: [], standard: 200, haengt: false };
+  const server = http.createServer((req, res) => {
+    const teile = [];
+    req.on('data', c => teile.push(c));
+    req.on('end', () => {
+      e.anfragen.push({ url: req.url, headers: req.headers, body: Buffer.concat(teile).toString('utf8') });
+      if (e.haengt) return;   /* antwortet nie (für den Test der Zeitüberschreitung) */
+      const st = e.antworten.length ? e.antworten.shift() : e.standard;
+      if (st === 302) res.writeHead(302, { Location: `http://${req.headers.host}/weitergeleitet` });
+      else res.writeHead(st);
+      res.end('Antworttext mit /geheimer/pfad');
+    });
+  });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  e.url = `http://127.0.0.1:${server.address().port}/webhook/geheimer-pfad`;
+  e.origin = `http://127.0.0.1:${server.address().port}`;
+  e.stop = () => new Promise(r => { server.close(r); server.closeAllConnections(); });
+  return e;
+}
+
 /* Ein vollständiges, erfundenes Beispiel (entspricht der Handrechnung aus den Kerntests). */
 const BEISPIEL_ANFRAGE = {
   quelle: 'manuell',
@@ -69,4 +92,4 @@ const BEISPIEL_ANFRAGE = {
   aufmass: { raeume: [{ name: 'Wohnzimmer', laengeM: 5, breiteM: 4, hoeheM: '2,5', abzugM2: '3,5', leistungen: ['wand_streichen', 'decke_streichen'] }] }
 };
 
-module.exports = { starte, TOKEN, sha, BEISPIEL_ANFRAGE };
+module.exports = { starte, starteEmpfaenger, TOKEN, sha, BEISPIEL_ANFRAGE };

@@ -1842,6 +1842,159 @@
           }
         }
       }
+    },
+    "/ausgang/ziele": {
+      "get": {
+        "operationId": "ausgangZiele",
+        "summary": "Eingerichtete Ziele für ausgehende Ereignisse (nur aus der Konfiguration, ohne Geheimnis und ohne Adresspfad)",
+        "x-rolle": "lesen",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/AusgangZiele"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          }
+        }
+      }
+    },
+    "/ausgang/lieferungen": {
+      "get": {
+        "operationId": "ausgangLieferungen",
+        "summary": "Lieferungen (gesendete und wartende Ereignisse) mit Status, Versuchen und letztem Fehler",
+        "x-rolle": "lesen",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "Nur diesen Status",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "offen",
+                "gesendet",
+                "aufgegeben"
+              ],
+              "description": "offen = wartet auf (nächsten) Versuch, gesendet = angekommen (2xx), aufgegeben = nach 6 Versuchen gescheitert"
+            }
+          },
+          {
+            "name": "ziel",
+            "in": "query",
+            "required": false,
+            "description": "Nur dieses Ziel",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 30
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Höchstens so viele Einträge, Standard 100",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Lieferungen"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          }
+        }
+      }
+    },
+    "/ausgang/lieferungen/{id}/erneut": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "post": {
+        "operationId": "ausgangLieferungErneut",
+        "summary": "Eine aufgegebene Lieferung zurück auf \"offen\" setzen (Versuche beginnen von vorn)",
+        "x-rolle": "buero",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Lieferung"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          }
+        }
+      }
+    },
+    "/ausgang/verarbeiten": {
+      "post": {
+        "operationId": "ausgangVerarbeiten",
+        "summary": "Alle fälligen Lieferungen jetzt senden (sonst alle 10 Sekunden automatisch)",
+        "x-rolle": "buero",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/AusgangBilanz"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          }
+        }
+      }
+    },
+    "/ausgang/test": {
+      "post": {
+        "operationId": "ausgangTest",
+        "summary": "Ein Prüfereignis (test.ping) an genau ein Ziel senden und das Ergebnis zeigen",
+        "x-rolle": "buero",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AusgangTest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/Lieferung"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2467,6 +2620,72 @@
           "text/csv": {
             "schema": {
               "type": "string"
+            }
+          }
+        }
+      },
+      "AusgangZiele": {
+        "description": "Eingerichtete Ziele",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "items"
+              ],
+              "properties": {
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AusgangZiel"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "Lieferungen": {
+        "description": "Lieferungen, neueste zuerst",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "items",
+                "zaehler"
+              ],
+              "properties": {
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Lieferung"
+                  }
+                },
+                "zaehler": {
+                  "$ref": "#/components/schemas/LieferungenZaehler"
+                }
+              }
+            }
+          }
+        }
+      },
+      "Lieferung": {
+        "description": "Eine Lieferung",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Lieferung"
+            }
+          }
+        }
+      },
+      "AusgangBilanz": {
+        "description": "Was dieser Durchgang getan hat",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/AusgangBilanz"
             }
           }
         }
@@ -4677,6 +4896,170 @@
             "items": {
               "$ref": "#/components/schemas/Nachtrag"
             }
+          }
+        }
+      },
+      "AusgangZiel": {
+        "type": "object",
+        "required": [
+          "name",
+          "typ",
+          "ereignisse",
+          "adresse"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "typ": {
+            "type": "string",
+            "enum": [
+              "webhook",
+              "csv",
+              "test"
+            ]
+          },
+          "ereignisse": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "adresse": {
+            "type": "string",
+            "description": "Nur Rechner und Port (Webhook), Dateiname (csv) oder Arbeitsspeicher (test). Pfad und Geheimnis werden nie angezeigt"
+          }
+        }
+      },
+      "Lieferung": {
+        "type": "object",
+        "required": [
+          "id",
+          "ereignis",
+          "ereignisId",
+          "ziel",
+          "erzeugtAm",
+          "status",
+          "versuche",
+          "naechsterVersuchAm",
+          "letzterFehler",
+          "letzterStatus"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "ereignis": {
+            "type": "string"
+          },
+          "ereignisId": {
+            "type": "string",
+            "description": "Bleibt bei jedem Versuch und bei jedem Ziel gleich. Der Empfänger erkennt Wiederholungen daran"
+          },
+          "ziel": {
+            "type": "string"
+          },
+          "erzeugtAm": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "offen",
+              "gesendet",
+              "aufgegeben"
+            ],
+            "description": "offen = wartet auf (nächsten) Versuch, gesendet = angekommen (2xx), aufgegeben = nach 6 Versuchen gescheitert"
+          },
+          "versuche": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "naechsterVersuchAm": {
+            "type": "string",
+            "nullable": true
+          },
+          "letzterFehler": {
+            "type": "string",
+            "nullable": true
+          },
+          "letzterStatus": {
+            "type": "integer",
+            "nullable": true
+          }
+        }
+      },
+      "LieferungenZaehler": {
+        "type": "object",
+        "required": [
+          "offen",
+          "gesendet",
+          "aufgegeben"
+        ],
+        "properties": {
+          "offen": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000
+          },
+          "gesendet": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000
+          },
+          "aufgegeben": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000
+          }
+        }
+      },
+      "AusgangTest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ziel"
+        ],
+        "properties": {
+          "ziel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 30,
+            "description": "Name des Ziels aus der Konfiguration"
+          }
+        }
+      },
+      "AusgangBilanz": {
+        "type": "object",
+        "required": [
+          "versucht",
+          "gesendet",
+          "wiederholt",
+          "aufgegeben"
+        ],
+        "properties": {
+          "versucht": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000
+          },
+          "gesendet": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000
+          },
+          "wiederholt": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000
+          },
+          "aufgegeben": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000
           }
         }
       }

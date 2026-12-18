@@ -22,7 +22,7 @@ const wetterQuelle = async p => {
 };
 
 let t;
-test.before(async () => { t = await starte({ eingangConfig: { geheimnis: 'test-geheimnis-test-geheimnis-test-1234' }, wetterConfig: { ort: 'Bayreuth', lat: 49.94, lon: 11.58 }, wetterQuelle }); });
+test.before(async () => { t = await starte({ ausgangConfig: { ziele: [{ name: 'probe', typ: 'test', ereignisse: ['*'] }] }, eingangConfig: { geheimnis: 'test-geheimnis-test-geheimnis-test-1234' }, wetterConfig: { ort: 'Bayreuth', lat: 49.94, lon: 11.58 }, wetterQuelle }); });
 test.after(async () => { await t.stop(); });
 
 const ok = (r, status) => assert.equal(r.status, status, `Erwartet ${status}, bekommen ${r.status}: ${r.text}`);
@@ -904,12 +904,28 @@ test('Export: Buchungen und Aufträge als CSV, Gesamtexport als JSON', async () 
   }
 });
 
+test('Ausgang: Ziele, Lieferungen, Prüfaufruf, Verarbeiten, erneut senden (Einzelheiten in ausgang.test.js)', async () => {
+  const { aufruf } = t;
+  let r = await aufruf('GET', '/ausgang/ziele', { rolle: 'lesen' });
+  ok(r, 200); assert.deepEqual(r.body.items, [{ name: 'probe', typ: 'test', ereignisse: ['*'], adresse: 'Arbeitsspeicher' }]);
+  r = await aufruf('GET', '/ausgang/lieferungen', { rolle: 'lesen' });
+  ok(r, 200); assert.ok(r.body.zaehler.offen > 0, 'die Änderungen der Tests davor haben Ereignisse erzeugt');
+  r = await aufruf('POST', '/ausgang/verarbeiten', { rolle: 'buero' });
+  ok(r, 200); assert.ok(r.body.gesendet > 0);
+  r = await aufruf('POST', '/ausgang/test', { rolle: 'buero', body: { ziel: 'probe' } });
+  ok(r, 201); assert.equal(r.body.status, 'gesendet');
+  t.db.prepare("INSERT INTO ausgang (ereignis, ereignis_id, ziel, erzeugt_am, nutzlast_json, status, versuche, faellig_ms, abgeschlossen_ms, letzter_fehler) VALUES ('anfrage.angelegt', ?, 'probe', 'x', '{\"ereignis\":\"anfrage.angelegt\",\"ereignisId\":\"" + '3'.repeat(36) + "\",\"zeit\":\"x\",\"daten\":{\"anfrageId\":1,\"quelle\":\"manuell\"}}', 'aufgegeben', 6, 0, 0, 'x')").run('3'.repeat(36));
+  const id = t.db.prepare("SELECT id FROM ausgang WHERE status = 'aufgegeben'").get().id;
+  r = await aufruf('POST', `/ausgang/lieferungen/${id}/erneut`, { rolle: 'buero' });
+  ok(r, 200); assert.equal(r.body.status, 'offen');
+});
+
 test('Jede Operation der OpenAPI-Datei wurde erfolgreich aufgerufen', () => {
   const alle = [];
   for (const [pfad, item] of Object.entries(t.app.spec.paths)) {
     for (const m of ['get', 'post', 'put', 'patch', 'delete']) if (item[m]) alle.push(item[m].operationId);
   }
-  assert.equal(alle.length, 55);
+  assert.equal(alle.length, 60);
   const erfolgreich = new Set(t.beobachtet.filter(b => b.status >= 200 && b.status < 300).map(b => b.operationId));
   const fehlt = alle.filter(id => !erfolgreich.has(id));
   assert.deepEqual(fehlt, [], `Nie erfolgreich aufgerufen: ${fehlt.join(', ')}`);

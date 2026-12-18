@@ -15,7 +15,7 @@ function istDatum(s) {
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
 }
 
-function baueHandlers({ db, jetzt, spec, sitzungen, config, findeZugang, wetterDienst }) {
+function baueHandlers({ db, jetzt, spec, sitzungen, config, findeZugang, wetterDienst, ausgang = { meldeEreignis: () => 0 } }) {
   const nein = (status, code, text, details) => { throw new ApiFehler(status, code, text, details); };
 
   function transaktion(fn) {
@@ -95,6 +95,7 @@ function baueHandlers({ db, jetzt, spec, sitzungen, config, findeZugang, wetterD
       wechsle('angebot', r.status, nach, kontext);
       if (extra) extra(r);
       else db.prepare('UPDATE angebot SET status = ? WHERE id = ?').run(nach, id);
+      ausgang.meldeEreignis(`angebot.${nach}`, { angebotId: r.id, nummer: r.nummer });
       return angebotDto(holeAngebot(id));
     });
   }
@@ -464,6 +465,7 @@ function baueHandlers({ db, jetzt, spec, sitzungen, config, findeZugang, wetterD
         .run(jetzt(), 'email', gekuerzt(e.betreff, 200), gekuerzt(e.text, 20000), JSON.stringify(daten));
       const anfrageId = Number(neu.lastInsertRowid);
       kundeAbgleichen(anfrageId, daten);
+      ausgang.meldeEreignis('anfrage.angelegt', { anfrageId, quelle: 'email' });
       db.prepare("UPDATE posteingang SET status = 'uebernommen', anfrage_id = ? WHERE id = ?").run(anfrageId, e.id);
       return { status: 201, body: { eingang: eingangDto(holeEingang(e.id)), anfrage: anfrageDto(holeAnfrage(anfrageId)) } };
     }),
@@ -480,6 +482,7 @@ function baueHandlers({ db, jetzt, spec, sitzungen, config, findeZugang, wetterD
         .run(jetzt(), b.quelle || 'manuell', b.betreff || null, b.text || null, JSON.stringify(nurDaten(b)));
       const id = Number(neu.lastInsertRowid);
       kundeAbgleichen(id, nurDaten(b));
+      ausgang.meldeEreignis('anfrage.angelegt', { anfrageId: id, quelle: b.quelle || 'manuell' });
       return { status: 201, body: anfrageDto(holeAnfrage(id)) };
     }),
     anfrageLesen: ctx => ({ status: 200, body: anfrageDto(holeAnfrage(ctx.params.id)) }),
@@ -552,7 +555,9 @@ function baueHandlers({ db, jetzt, spec, sitzungen, config, findeZugang, wetterD
       const ort = JSON.parse(holeAnfrage(a.anfrage_id).daten_json).einsatzort || {};
       const neu = db.prepare(`INSERT INTO auftrag (angebot_id, titel, einsatz_plz, einsatz_ort, start_datum, ende_datum, erstellt_am)
         VALUES (?, ?, ?, ?, ?, ?, ?)`).run(a.id, b.titel || `Auftrag ${a.nummer}`, ort.plz || null, ort.ort || null, b.startDatum || null, b.endDatum || null, jetzt());
-      return { status: 201, body: auftragDto(holeAuftrag(Number(neu.lastInsertRowid))) };
+      const auftragId = Number(neu.lastInsertRowid);
+      ausgang.meldeEreignis('auftrag.angelegt', { auftragId, angebotId: a.id });
+      return { status: 201, body: auftragDto(holeAuftrag(auftragId)) };
     }),
     auftraegeListe: ctx => liste('auftrag', ctx, auftragDto),
     auftragLesen: ctx => ({ status: 200, body: auftragDto(holeAuftrag(ctx.params.id)) }),
@@ -571,6 +576,7 @@ function baueHandlers({ db, jetzt, spec, sitzungen, config, findeZugang, wetterD
       const r = holeAuftrag(ctx.params.id);
       wechsle('auftrag', r.status, ctx.body.status);
       db.prepare('UPDATE auftrag SET status = ? WHERE id = ?').run(ctx.body.status, r.id);
+      ausgang.meldeEreignis('auftrag.status_geaendert', { auftragId: r.id, status: ctx.body.status });
       return { status: 200, body: auftragDto(holeAuftrag(r.id)) };
     }),
 
@@ -580,7 +586,9 @@ function baueHandlers({ db, jetzt, spec, sitzungen, config, findeZugang, wetterD
       if (!istDatum(b.datum)) nein(422, 'ungueltiges_datum', `datum: ${b.datum} ist kein gültiges Datum.`);
       const neu = db.prepare('INSERT INTO buchung (auftrag_id, art, kategorie, betrag_cent, datum, beschreibung, erstellt_am) VALUES (?, ?, ?, ?, ?, ?, ?)')
         .run(a.id, b.art, b.kategorie.trim(), b.betragCent, b.datum, b.beschreibung || null, jetzt());
-      return { status: 201, body: buchungDto(db.prepare('SELECT * FROM buchung WHERE id = ?').get(Number(neu.lastInsertRowid))) };
+      const buchungId = Number(neu.lastInsertRowid);
+      ausgang.meldeEreignis('buchung.angelegt', { buchungId, auftragId: a.id, art: b.art });
+      return { status: 201, body: buchungDto(db.prepare('SELECT * FROM buchung WHERE id = ?').get(buchungId)) };
     }),
     buchungenListe: ctx => {
       const a = holeAuftrag(ctx.params.id);
@@ -615,6 +623,7 @@ function baueHandlers({ db, jetzt, spec, sitzungen, config, findeZugang, wetterD
       if (!b.nurPruefen) {
         const ein = db.prepare("INSERT INTO buchung (auftrag_id, art, kategorie, betrag_cent, datum, beschreibung, quelle, erstellt_am) VALUES (?, ?, ?, ?, ?, ?, 'csv', ?)");
         for (const z of neue) ein.run(a.id, z.art, z.kategorie, z.betragCent, z.datum, z.beschreibung, jetzt());
+        if (neue.length) ausgang.meldeEreignis('buchungen.importiert', { auftragId: a.id, anzahl: neue.length });
       }
       const summe = art => neue.filter(z => z.art === art).reduce((s, z) => s + z.betragCent, 0);
       return { status: 200, body: { nurPruefen: !!b.nurPruefen, geprueft: zeilen.length, angelegt: b.nurPruefen ? 0 : neue.length, uebersprungen: doppelte.length, summeEinnahmenCent: summe('einnahme'), summeAusgabenCent: summe('ausgabe'), zeilen } };
@@ -635,6 +644,7 @@ function baueHandlers({ db, jetzt, spec, sitzungen, config, findeZugang, wetterD
           const neu = db.prepare('INSERT INTO anfrage (eingang_am, quelle, betreff, text, daten_json) VALUES (?, ?, ?, ?, ?)').run(jetzt(), 'import', x.betreff || null, x.text || null, JSON.stringify(nurDaten(x)));
           const id = Number(neu.lastInsertRowid);
           kundeAbgleichen(id, nurDaten(x));
+          ausgang.meldeEreignis('anfrage.angelegt', { anfrageId: id, quelle: 'import' });
           ids.push(id);
         });
       }
@@ -670,6 +680,31 @@ function baueHandlers({ db, jetzt, spec, sitzungen, config, findeZugang, wetterD
       },
       header: { 'Content-Disposition': 'attachment; filename="auftragswerk-daten.json"' }
     }),
+    /* ---------- Ausgang (Ereignisse an Ziele) ---------- */
+    ausgangZiele: () => ({ status: 200, body: { items: ausgang.zieleOeffentlich() } }),
+    ausgangLieferungen: ctx => {
+      const wo = []; const args = [];
+      for (const k of ['status', 'ziel']) if (ctx.query[k] !== undefined) { wo.push(`${k} = ?`); args.push(ctx.query[k]); }
+      const w = wo.length ? ' WHERE ' + wo.join(' AND ') : '';
+      const limit = ctx.query.limit === undefined ? 100 : ctx.query.limit;
+      const zeilen = db.prepare(`SELECT * FROM ausgang${w} ORDER BY id DESC LIMIT ?`).all(...args, limit);
+      const zaehler = { offen: 0, gesendet: 0, aufgegeben: 0 };
+      for (const z of db.prepare('SELECT status, COUNT(*) AS n FROM ausgang GROUP BY status').all()) zaehler[z.status] = z.n;
+      return { status: 200, body: { items: zeilen.map(lieferungDto), zaehler } };
+    },
+    ausgangVerarbeiten: async () => ({ status: 200, body: await ausgang.verarbeite() }),
+    ausgangLieferungErneut: ctx => {
+      const z = db.prepare('SELECT * FROM ausgang WHERE id = ?').get(ctx.params.id);
+      if (!z) nein(404, 'nicht_gefunden', `Lieferung ${ctx.params.id} gibt es nicht.`);
+      if (!ausgang.erneut(z.id)) nein(409, 'status_nicht_erlaubt', `Nur aufgegebene Lieferungen lassen sich erneut senden, diese hat "${z.status}".`);
+      return { status: 200, body: lieferungDto(db.prepare('SELECT * FROM ausgang WHERE id = ?').get(z.id)) };
+    },
+    ausgangTest: async ctx => {
+      const id = transaktion(() => ausgang.meldeTest(ctx.body.ziel));
+      if (id === null) nein(404, 'nicht_gefunden', `Ein Ziel "${ctx.body.ziel}" gibt es nicht in der Konfiguration.`);
+      await ausgang.verarbeite();
+      return { status: 201, body: lieferungDto(db.prepare('SELECT * FROM ausgang WHERE id = ?').get(id)) };
+    },
     finanzenLesen: ctx => {
       const a = holeAuftrag(ctx.params.id);
       const zeilen = db.prepare('SELECT art, kategorie, betrag_cent FROM buchung WHERE auftrag_id = ?').all(a.id);
@@ -679,6 +714,12 @@ function baueHandlers({ db, jetzt, spec, sitzungen, config, findeZugang, wetterD
     }
   };
 }
+
+const lieferungDto = r => ({
+  id: r.id, ereignis: r.ereignis, ereignisId: r.ereignis_id, ziel: r.ziel, erzeugtAm: r.erzeugt_am, status: r.status, versuche: r.versuche,
+  naechsterVersuchAm: r.status === 'offen' ? new Date(r.faellig_ms).toISOString() : null,
+  letzterFehler: r.letzter_fehler, letzterStatus: r.letzter_status
+});
 
 const buchungDto = r => ({
   id: r.id, auftragId: r.auftrag_id, art: r.art, kategorie: r.kategorie, betragCent: r.betrag_cent, datum: r.datum,

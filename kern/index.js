@@ -12,5 +12,6 @@ module.exports = {
   ...require('./wetter'),
   ...require('./email'),
   ...require('./csv'),
-  ...require('./import')
+  ...require('./import'),
+  ...require('./ausgang')
 };
