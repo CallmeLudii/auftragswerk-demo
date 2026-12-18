@@ -12,6 +12,7 @@ const { pruefe, loeseAuf } = require('./schema-check');
 const { ApiFehler } = require('./fehler');
 const { baueHandlers } = require('./handlers');
 const { erzeugeWetterDienst } = require('./wetter');
+const { erzeugeAusgang } = require('./ausgang');
 const { erzeugeSitzungen, leseCookie, COOKIE } = require('./sitzung');
 
 const SPEC_PFAD = path.join(__dirname, '..', 'openapi', 'openapi.json');
@@ -100,14 +101,15 @@ function leseParameter(op, params, query, spec) {
 
 /*
   createApp({ db, config, jetzt, pruefeAntworten, beobachter, log })
-  Gibt { handle(req, res), spec } zurück. handle ist für http.createServer gedacht.
+  Gibt { handle(req, res), spec, ausgang } zurück. handle ist für http.createServer gedacht.
 */
-function createApp({ db, config, jetzt = () => new Date().toISOString(), uhr = Date.now, wetterQuelle = undefined, uiOrdner = UI_ORDNER, pruefeAntworten = false, beobachter = null, log = null }) {
+function createApp({ db, config, jetzt = () => new Date().toISOString(), uhr = Date.now, wetterQuelle = undefined, abrufen = fetch, ausgangAdapter = {}, uiOrdner = UI_ORDNER, pruefeAntworten = false, beobachter = null, log = null }) {
   const spec = ladeSpec();
   const routen = baueRouten(spec);
   const sitzungen = erzeugeSitzungen(uhr);
   const wetterDienst = erzeugeWetterDienst({ quelle: wetterQuelle, uhr });
-  const handlers = baueHandlers({ db, jetzt, spec, sitzungen, config, findeZugang, wetterDienst });
+  const ausgang = erzeugeAusgang({ db, config, jetzt, uhr, abrufen, adapter: ausgangAdapter, log });
+  const handlers = baueHandlers({ db, jetzt, spec, sitzungen, config, findeZugang, wetterDienst, ausgang });
   for (const r of routen) for (const op of Object.values(r.operationen)) {
     if (typeof handlers[op.operationId] !== 'function') throw new Error(`Kein Ablauf für operationId "${op.operationId}".`);
   }
@@ -246,7 +248,7 @@ function createApp({ db, config, jetzt = () => new Date().toISOString(), uhr = D
     }
   }
 
-  return { handle, spec };
+  return { handle, spec, ausgang };
 }
 
 module.exports = { createApp, ladeSpec, baueRouten, RANG, findeZugang };

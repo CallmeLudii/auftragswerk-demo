@@ -1,0 +1,250 @@
+{
+  "name": "Auftragswerk E-Mail-Eingang",
+  "nodes": [
+    {
+      "id": "00000000-0000-4000-8000-000000000300",
+      "name": "Überblick",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -128,
+        -336
+      ],
+      "parameters": {
+        "content": "**Ziel:** Neue Mails aus dem Postfach signiert an den Posteingang von Auftragswerk schicken. Dort werden sie sortiert, ein Mensch übernimmt sie.\nPostfach → Body bauen → Signatur → Auftragswerk",
+        "width": 640,
+        "height": 160,
+        "color": 7
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000201",
+      "name": "Abschnitt 1 Mail holen",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -128,
+        -112
+      ],
+      "parameters": {
+        "content": "## Mail holen",
+        "width": 704,
+        "height": 448,
+        "color": 4
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000202",
+      "name": "Abschnitt 2 Signieren",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        640,
+        -112
+      ],
+      "parameters": {
+        "content": "## Signieren",
+        "width": 352,
+        "height": 448,
+        "color": 6
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000203",
+      "name": "Abschnitt 3 Senden",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1056,
+        -112
+      ],
+      "parameters": {
+        "content": "## Senden",
+        "width": 352,
+        "height": 448,
+        "color": 4
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "1 Mail-Eingang",
+      "type": "n8n-nodes-base.emailReadImap",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "mailbox": "INBOX",
+        "postProcessAction": "nothing",
+        "options": {}
+      },
+      "credentials": {}
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "2 Body bauen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        352,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const m = $input.first().json;\nconst vonText = typeof m.from === 'string' ? m.from : ((m.from && m.from.text) || '');\nconst body = { text: String(m.text || m.textPlain || '').slice(0, 100000), betreff: String(m.subject || '').slice(0, 500) };\nconst adresse = vonText.match(/<([^<>\\s]+@[^<>\\s]+)>|([^\\s<>]+@[^\\s<>]+)/);\nif (adresse) body.vonEmail = (adresse[1] || adresse[2]).slice(0, 200);\nif (m.messageId) body.nachrichtenId = String(m.messageId).replace(/^<|>$/g, '').slice(0, 300);\n// Der Rohtext muss beim Senden genau so ankommen, wie er signiert wird.\nreturn [{ json: { roh: JSON.stringify(body), zeit: String(Math.floor(Date.now() / 1000)) } }];"
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "name": "3 Signatur rechnen",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        768,
+        0
+      ],
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.zeit + '.' + $json.roh }}",
+        "dataPropertyName": "signatur",
+        "secret": "={{ $env.AUFTRAGSWERK_GEHEIMNIS }}",
+        "encoding": "hex"
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "name": "4 An Auftragswerk senden",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        1184,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8090/api/v1/eingang/webhook",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Auftragswerk-Zeitstempel",
+              "value": "={{ $json.zeit }}"
+            },
+            {
+              "name": "X-Auftragswerk-Signatur",
+              "value": "={{ 'sha256=' + $json.signatur }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.roh }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000101",
+      "name": "Zettel 1 Mail-Eingang",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -96,
+        128
+      ],
+      "parameters": {
+        "content": "### 1 · IMAP: Mail-Eingang\n**Was passiert:** Schaut ins Postfach und startet für jede neue Mail einen Durchlauf, wie ein Briefkasten mit Klingel.\n**Rein:** nichts, startet von selbst\n**Raus:** eine Mail (Absender, Betreff, Text)\n[TODO: Postfach-Zugang in n8n anlegen, Feldnamen im Testlauf prüfen]",
+        "width": 288,
+        "height": 176,
+        "color": 7
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000102",
+      "name": "Zettel 2 Body bauen",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        256,
+        128
+      ],
+      "parameters": {
+        "content": "### 2 · Code: Body bauen\n**Was passiert:** Packt Text, Betreff, Absender-Adresse und Nachrichten-ID in ein Paket und merkt sich die Uhrzeit.\n**Rein:** eine Mail\n**Raus:** das Paket als Text (roh) und die Zeit\n**Anpassen:** Feldnamen oben, falls Dein Postfach andere liefert",
+        "width": 288,
+        "height": 176,
+        "color": 7
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000103",
+      "name": "Zettel 3 Signatur rechnen",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        672,
+        128
+      ],
+      "parameters": {
+        "content": "### 3 · Crypto: Signatur rechnen\n**Was passiert:** Rechnet aus Zeit, Paket und Geheimnis einen Stempel. Auftragswerk erkennt daran, dass die Mail von Dir kommt.\n**Rein:** Paket und Zeit\n**Raus:** dazu der Stempel (signatur)\n[TODO: Geheimnis als n8n-Variable AUFTRAGSWERK_GEHEIMNIS hinterlegen, nie auf den Zettel schreiben]",
+        "width": 288,
+        "height": 176,
+        "color": 7
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000104",
+      "name": "Zettel 4 An Auftragswerk senden",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1088,
+        128
+      ],
+      "parameters": {
+        "content": "### 4 · HTTP: An Auftragswerk senden\n**Was passiert:** Schickt das Paket mit Zeit und Stempel an den Eingang. 201 = neu, 200 = kannte ich schon, 401 = Stempel falsch.\n**Rein:** Paket, Zeit, Stempel\n**Raus:** die Antwort von Auftragswerk\n[TODO: Adresse anpassen, wenn Auftragswerk nicht auf demselben Rechner läuft]",
+        "width": 288,
+        "height": 176,
+        "color": 7
+      }
+    }
+  ],
+  "connections": {
+    "1 Mail-Eingang": {
+      "main": [
+        [
+          {
+            "node": "2 Body bauen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2 Body bauen": {
+      "main": [
+        [
+          {
+            "node": "3 Signatur rechnen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3 Signatur rechnen": {
+      "main": [
+        [
+          {
+            "node": "4 An Auftragswerk senden",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

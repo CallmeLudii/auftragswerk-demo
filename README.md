@@ -18,7 +18,7 @@ Die Aufnahmen zeigen denselben fiktiven Malerauftrag. In der [Live-Demo](https:/
 
 ## Mein Beitrag
 
-Ich habe den Ablauf für ein Malergewerk von Anfrage und Aufmaß bis zur Auftrags- und Terminplanung ausgearbeitet und als Prototyp umgesetzt. Dazu gehören die nachvollziehbare Angebotskalkulation, Freigabeschritte, auftragsbezogene Buchungen und die dokumentierte API. Der veröffentlichte Stand wurde mit 91 automatisierten Tests und einem lokalen Erststart geprüft.
+Ich habe den Ablauf für ein Malergewerk von Anfrage und Aufmaß bis zur Auftrags- und Terminplanung ausgearbeitet und als Prototyp umgesetzt. Dazu gehören die nachvollziehbare Angebotskalkulation, Freigabeschritte, auftragsbezogene Buchungen und die dokumentierte API. Der veröffentlichte Stand wurde mit 117 automatisierten Tests und einem lokalen Erststart geprüft.
 
 ## Einen Beispielauftrag prüfen
 
@@ -52,9 +52,10 @@ Beim ersten Start erscheinen die URL **http://127.0.0.1:8091/** und das erzeugte
 
 | Bereich | Inhalt |
 | --- | --- |
-| [Oberfläche](ui/) | Dashboard, Posteingang, Termine und Import/Export |
+| [Oberfläche](ui/) | Dashboard, Posteingang, Termine, Import/Export und Ausgang |
 | [Fachlogik](kern/) | Aufmaß, Angebot, Statuswechsel, Termine, Buchungen und CSV |
-| [Server](server/) | Node.js, lokale API, Rollen, Sitzungen und SQLite-Migrationen |
+| [Server](server/) | Node.js, lokale API, Rollen, Sitzungen, signierter Eingang, ausgehende Ereignisse (Webhook, CSV-Datei) und SQLite-Migrationen |
+| [n8n-Workflows](n8n/) | E-Mail-Eingang und Ereignis-Empfang mit Signaturprüfung (nur im Layout geprüft, nicht in einem laufenden n8n) |
 | [Datenmodell](docs/datenmodell.md) | Entitäten und Beziehungen |
 | [OpenAPI](openapi/openapi.json) | Endpunkte, Eingaben, Rollen und Antworten |
 | [Tests](tests/) | Fachlogik, SQLite, API, Beispieldaten und unabhängige Python-Gegenrechnungen |

@@ -31,9 +31,9 @@ const legeAuftragAn = db => db.prepare("INSERT INTO auftrag (angebot_id, titel, 
 test('Migration legt alle Tabellen an und lässt sich wiederholen', () => {
   const db = oeffne(':memory:');
   const a = migriere(db, { ordner: ORDNER });
-  assert.deepEqual(a.angewendet, ['0001_grundmodell.sql', '0002_posteingang.sql']);
+  assert.deepEqual(a.angewendet, ['0001_grundmodell.sql', '0002_posteingang.sql', '0003_ausgang.sql']);
   const tabellen = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all().map(r => r.name);
-  assert.deepEqual(tabellen, ['aufgabe', 'angebot', 'angebot_position', 'anfrage', 'auftrag', 'buchung', 'kunde', 'nachtrag', 'person', 'posteingang', 'preisliste', 'schema_version', 'termin', 'webhook_gesehen', 'zuweisung'].sort());
+  assert.deepEqual(tabellen, ['aufgabe', 'ausgang', 'angebot', 'angebot_position', 'anfrage', 'auftrag', 'buchung', 'kunde', 'nachtrag', 'person', 'posteingang', 'preisliste', 'schema_version', 'termin', 'webhook_gesehen', 'zuweisung'].sort());
   const b = migriere(db, { ordner: ORDNER });
   assert.deepEqual(b.angewendet, []);
 });

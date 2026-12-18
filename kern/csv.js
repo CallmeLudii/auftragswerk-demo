@@ -34,7 +34,7 @@ const entschuetze = s => (s.length > 1 && s[0] === "'" && GEFAEHRLICH.test(s[1])
 /* Gibt { ok: true, zeilen: [[...]], trenner } oder { ok: false, fehler } zurück. Leere Zeilen werden übersprungen. */
 function leseCsv(text) {
   if (typeof text !== 'string') return { ok: false, fehler: 'Der Inhalt ist kein Text.' };
-  const t = text.replace(/^﻿/, '');
+  const t = text.replace(/^\uFEFF/, '');
   if (t.trim() === '') return { ok: false, fehler: 'Die Datei ist leer.' };
   const trenner = erkenneTrenner(t);
   const zeilen = [];
@@ -83,7 +83,7 @@ function zelle(wert, trenner) {
 }
 
 function schreibeCsv(zeilen, { trenner = ';', bom = false } = {}) {
-  return (bom ? '﻿' : '') + zeilen.map(z => z.map(w => zelle(w, trenner)).join(trenner) + '\r\n').join('');
+  return (bom ? '\uFEFF' : '') + zeilen.map(z => z.map(w => zelle(w, trenner)).join(trenner) + '\r\n').join('');
 }
 
 module.exports = { MAX_ZEILEN, leseCsv, schreibeCsv };

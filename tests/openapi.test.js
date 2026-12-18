@@ -46,7 +46,7 @@ test('OpenAPI: jede Operation hat operationId, Rolle, Zusammenfassung und mindes
       if (['post', 'patch'].includes(m) && op.requestBody) assert.ok(op.responses['400'], `${op.operationId}: 400 fehlt`);
     }
   }
-  assert.equal(n, 55);
+  assert.equal(n, 60);
 });
 
 test('OpenAPI: lesende Operationen verlangen nie mehr als "lesen", schreibende mindestens "erfassen"', () => {
@@ -145,4 +145,44 @@ test('Im Quelltext und in den Beispieldateien steht kein Token', () => {
     assert.doesNotMatch(text, /aw_[A-Za-z0-9_-]{43}/, `${d} enthält etwas, das wie ein echtes Token aussieht`);
   }
   assert.ok(dateien.length > 15, 'Es wurden zu wenige Dateien durchsucht');
+});
+
+test('Konfiguration: Ausgang, Ziele werden streng geprüft', () => {
+  const g = 'g'.repeat(32);
+  const gut = { ausgang: { ziele: [
+    { name: 'n8n', typ: 'webhook', url: 'http://127.0.0.1:5678/webhook/abc', geheimnis: g, ereignisse: ['*'] },
+    { name: 'tabelle', typ: 'csv', datei: 'ereignisse.csv', ereignisse: ['auftrag.angelegt', 'buchung.angelegt'] },
+    { name: 'probe', typ: 'test', ereignisse: ['*'] }
+  ] } };
+  const c = pruefeConfig(gut);
+  assert.equal(c.fehler, undefined);
+  assert.equal(c.config.ausgang.ziele.length, 3);
+  assert.deepEqual(Object.keys(c.config.ausgang.ziele[2]).sort(), ['ereignisse', 'name', 'typ'], 'leere Felder werden nicht mitgeführt');
+  assert.equal(pruefeConfig({}).config.ausgang, null);
+  const mit = z => pruefeConfig({ ausgang: { ziele: [z] } }).fehler;
+  const web = { name: 'a', typ: 'webhook', url: 'https://n8n.example.test/x', geheimnis: g, ereignisse: ['*'] };
+  assert.equal(mit(web), undefined);
+  const faelle = [
+    [{ ...web, url: 'http://n8n.example.test/x' }, /url: erlaubt sind https/],
+    [{ ...web, url: 'https://u:p@n8n.example.test/x' }, /Zugangsdaten/],
+    [{ ...web, geheimnis: 'kurz' }, /geheimnis/],
+    [{ ...web, geheimnis: undefined }, /geheimnis/],
+    [{ ...web, ereignisse: [] }, /ereignisse/],
+    [{ ...web, ereignisse: ['gibt.es.nicht'] }, /ereignisse/],
+    [{ ...web, name: 'Gross' }, /name/],
+    [{ ...web, name: 'x'.repeat(31) }, /name/],
+    [{ ...web, typ: 'ftp' }, /typ/],
+    [{ ...web, datei: 'x.csv' }, /unbekannter Eintrag "datei"/],
+    [{ name: 'c', typ: 'csv', datei: '../x.csv', ereignisse: ['*'] }, /datei/],
+    [{ name: 'c', typ: 'csv', datei: 'x.txt', ereignisse: ['*'] }, /datei/],
+    [{ name: 'c', typ: 'csv', datei: 'a/b.csv', ereignisse: ['*'] }, /datei/],
+    [{ name: 'c', typ: 'csv', datei: 'x.csv', url: 'https://x.example.test', ereignisse: ['*'] }, /unbekannter Eintrag "url"/],
+    [{ name: 't', typ: 'test', geheimnis: g, ereignisse: ['*'] }, /unbekannter Eintrag "geheimnis"/],
+    [null, /Objekt/]
+  ];
+  for (const [z, muster] of faelle) assert.match((mit(z) || []).join('\n'), muster, JSON.stringify(z));
+  assert.match(pruefeConfig({ ausgang: { ziele: [web, web] } }).fehler.join('\n'), /doppelt/);
+  assert.match(pruefeConfig({ ausgang: { ziele: Array.from({ length: 11 }, (_, i) => ({ ...web, name: `z${i}` })) } }).fehler.join('\n'), /höchstens 10/);
+  assert.match(pruefeConfig({ ausgang: { ziele: [], extra: 1 } }).fehler.join('\n'), /unbekannter Eintrag "extra"/);
+  assert.match(pruefeConfig({ ausgang: [] }).fehler.join('\n'), /Objekt/);
 });

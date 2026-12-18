@@ -10,7 +10,8 @@ const WURZEL = path.join(__dirname, '..');
 const ROLLEN = ['lesen', 'erfassen', 'buero', 'admin'];
 const STANDARD_PFAD = path.join(WURZEL, 'config', 'config.json');
 const BEISPIEL_PFAD = path.join(WURZEL, 'config', 'config.beispiel.json');
-const BEKANNT = ['port', 'host', 'datenordner', 'zugaenge', 'wetter', 'eingang'];
+const BEKANNT = ['port', 'host', 'datenordner', 'zugaenge', 'wetter', 'eingang', 'ausgang'];
+const kern = require('../kern');
 
 /* Prüft eine eingelesene Konfiguration. Gibt { config } oder { fehler: [...] } zurück. */
 function pruefeConfig(roh, basis = WURZEL) {
@@ -58,8 +59,41 @@ function pruefeConfig(roh, basis = WURZEL) {
       if (!fehler.length) eingang = { geheimnis: e.geheimnis };
     }
   }
+  let ausgang = null;
+  if (roh.ausgang !== undefined && roh.ausgang !== null) {
+    const a = roh.ausgang;
+    if (typeof a !== 'object' || Array.isArray(a)) fehler.push('ausgang: Objekt mit ziele erwartet.');
+    else {
+      for (const k of Object.keys(a)) if (k !== 'ziele') fehler.push(`ausgang: unbekannter Eintrag "${k}".`);
+      if (!Array.isArray(a.ziele) || a.ziele.length > 10) fehler.push('ausgang.ziele: Liste mit höchstens 10 Zielen erwartet.');
+      else {
+        const zNamen = new Set();
+        const ziele = [];
+        a.ziele.forEach((z, i) => {
+          const wo = `ausgang.ziele[${i}]`;
+          if (!z || typeof z !== 'object' || Array.isArray(z)) { fehler.push(`${wo}: Objekt erwartet.`); return; }
+          const erlaubt = ['name', 'typ', 'ereignisse', ...(z.typ === 'webhook' ? ['url', 'geheimnis'] : z.typ === 'csv' ? ['datei'] : [])];
+          for (const k of Object.keys(z)) if (!erlaubt.includes(k)) fehler.push(`${wo}: unbekannter Eintrag "${k}" (für Typ "${z.typ}" erlaubt: ${erlaubt.join(', ')}).`);
+          if (typeof z.name !== 'string' || !/^[a-z0-9_-]{1,30}$/.test(z.name)) fehler.push(`${wo}.name: 1 bis 30 Zeichen aus a-z, 0-9, _ und - erwartet.`);
+          else if (zNamen.has(z.name)) fehler.push(`${wo}.name: "${z.name}" kommt doppelt vor.`);
+          else zNamen.add(z.name);
+          if (!kern.ZIEL_TYPEN.includes(z.typ)) fehler.push(`${wo}.typ: erlaubt sind ${kern.ZIEL_TYPEN.join(', ')}.`);
+          const bekannt = ['*', ...kern.EREIGNISSE];
+          if (!Array.isArray(z.ereignisse) || z.ereignisse.length === 0 || z.ereignisse.some(e => !bekannt.includes(e))) fehler.push(`${wo}.ereignisse: nicht leere Liste aus ${bekannt.join(', ')} erwartet.`);
+          if (z.typ === 'webhook') {
+            const u = typeof z.url === 'string' ? kern.pruefeZielUrl(z.url) : { ok: false, fehler: 'Text erwartet' };
+            if (!u.ok) fehler.push(`${wo}.url: ${u.fehler}.`);
+            if (typeof z.geheimnis !== 'string' || z.geheimnis.length < 32 || z.geheimnis.length > 200) fehler.push(`${wo}.geheimnis: Text mit 32 bis 200 Zeichen erwartet (zufällig, nur auf dem Server).`);
+          }
+          if (z.typ === 'csv' && (typeof z.datei !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,59}\.csv$/.test(z.datei))) fehler.push(`${wo}.datei: einfacher Dateiname mit Endung .csv erwartet, zum Beispiel ereignisse.csv.`);
+          ziele.push({ name: z.name, typ: z.typ, ereignisse: z.ereignisse, url: z.url, geheimnis: z.geheimnis, datei: z.datei });
+        });
+        if (!fehler.length) ausgang = { ziele: ziele.map(z => Object.fromEntries(Object.entries(z).filter(([, v]) => v !== undefined))) };
+      }
+    }
+  }
   if (fehler.length) return { fehler };
-  return { config: { port, host, datenordner: path.resolve(basis, ordner), zugaenge: zugaenge.map(z => ({ name: z.name, rolle: z.rolle, tokenSha256: z.tokenSha256 })), wetter, eingang } };
+  return { config: { port, host, datenordner: path.resolve(basis, ordner), zugaenge: zugaenge.map(z => ({ name: z.name, rolle: z.rolle, tokenSha256: z.tokenSha256 })), wetter, eingang, ausgang } };
 }
 
 function ladeConfig(pfad = process.env.AUFTRAGSWERK_CONFIG || STANDARD_PFAD) {

@@ -16,6 +16,9 @@ Datei: `server/db/migrationen/0001_grundmodell.sql`. Geld in ganzen Cent, Zeiten
 | `buchung` | Einnahme oder Ausgabe je Auftrag | Betrag größer 0, nie ändern oder löschen, Korrektur per Gegenbuchung |
 | `nachtrag` | Änderung am Auftrag mit Betrag | Betrag darf negativ sein |
 | `aufgabe` | Aufgabenliste | Optional mit Auftrag und Person |
+| `posteingang` | Eingegangene Mails, vorsortiert (Phase 7, `0002_posteingang.sql`) | Status `neu`, `uebernommen`, `verworfen`. Übernommen = Verweis auf die Anfrage |
+| `webhook_gesehen` | Schon angenommene Signaturen (Wiederholungsschutz, Phase 7) | Einträge werden nach 10 Minuten gelöscht |
+| `ausgang` | Postausgang für Ereignisse an Ziele (Phase 9, `0003_ausgang.sql`) | Status `offen`, `gesendet`, `aufgegeben`. Je Ereignis und Ziel eine Zeile. Nutzlast nur Nummern und Status. Gesendete werden nach 30, aufgegebene nach 90 Tagen gelöscht |
 
 ## Was die Datenbank sichert und was der Kern
 
