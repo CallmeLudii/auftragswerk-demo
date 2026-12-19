@@ -57,6 +57,26 @@ Damit ergeben sich 710,75 € + 386,21 € = **1.096,96 € netto**. Die Anfahrt
 
 Die Rundung hat eine prüfbare Auswirkung. Würde man die ungerundete Flur-Deckenfläche von 8,505 m² in die Arbeits- und Materialkosten übernehmen, ergäbe sich bei sonst gleichem Vorgehen ein Bruttobetrag von 1.305,29 €. Die Abweichung von 0,09 € zeigt, warum die festgelegte Rundungsreihenfolge wichtig ist.
 
+## Geschätzte Zeitersparnis bei der Kalkulation
+
+Für das fiktive Standardangebot mit Wänden und Decke ergibt das mittlere Szenario **3 Minuten 20 Sekunden Ersparnis je Angebot**. Die Spanne reicht von **2 Minuten 15 Sekunden bis 4 Minuten 25 Sekunden**. Das ist eine Szenariorechnung für den Vergleich mit einer manuellen Taschenrechner-Kalkulation.
+
+| Annahme | Angesetzter Wert |
+| --- | --- |
+| Ein manuelles Zwischenergebnis berechnen und übertragen | 15 bis 25 Sekunden, mittlerer Ansatz 20 Sekunden |
+| In Auftragswerk die Berechnung nach vollständiger Eingabe auslösen und den Entwurf aufrufen | 10 bis 30 Sekunden, mittlerer Ansatz 20 Sekunden |
+| Aufmaß eingeben und fertigen Entwurf fachlich kontrollieren | In beiden Abläufen gleich angesetzt |
+
+| Variante | Zwischenergebnisse | Ersparnis im mittleren Ansatz | Geschätzte Spanne |
+| --- | ---: | ---: | ---: |
+| Wohnzimmer, nur Wände | 7 | 2:00 min | 1:15 bis 2:45 min |
+| Wohnzimmer, Wände und Decke | 11 | 3:20 min | 2:15 bis 4:25 min |
+| Wohnzimmer und Flur | 19 | 6:00 min | 4:15 bis 7:45 min |
+
+Für den Standardfall ergibt der mittlere Ansatz 11 × 20 − 20 = 200 Sekunden. Die Grenzen ergeben sich aus 11 × 15 − 30 und 11 × 25 − 10. Setzt man in beiden Abläufen zusätzlich eine Minute für die Eingabe und anderthalb Minuten für die Kontrolle an, dauert der fiktive Ablauf im mittleren Szenario **6:10 Minuten manuell und 2:50 Minuten mit Auftragswerk**.
+
+Die Annahmen beruhen auf der Zahl der Rechenschritte. Gemessene Bürozeiten stehen noch aus. Ändert sich der Eingabeaufwand oder nutzt der Betrieb bereits eine automatisierte Kalkulationstabelle, muss der Vergleich am tatsächlichen Ablauf ansetzen.
+
 ## Ergebnis je Fall
 
 Die drei gültigen Varianten wurden im Node.js-Kern, mit der ausgelieferten Browser-Kalkulation und über die lokale API geprüft. Jede Position, Menge und Summe wurde mit der unabhängigen [Python-Gegenrechnung](../tests/python/gegenrechnung.py) verglichen. Den Standardfall und beide Fehlerfälle habe ich zusätzlich in der öffentlichen Browser-Demo durchgespielt.

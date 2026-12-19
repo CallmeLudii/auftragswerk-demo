@@ -38,6 +38,8 @@ Die Preise dienen ausschließlich der Vorführung. Die Browser-Demo nutzt **dies
 
 Für das fiktive Wohnzimmer-Angebot stimmen Handrechnung, Browser-Kalkulation und lokale API bei **845,79 € brutto** überein. Auch bei den zwei weiteren Varianten stimmen Handrechnung, Anwendung und unabhängige Python-Gegenrechnung überein. Je nach Variante entstehen von Hand 7, 11 oder 19 berechnete Zwischenergebnisse. Fehlende Höhe und ein zu großer Flächenabzug wurden vor der Angebotserstellung abgefangen. [Praxistest mit Handrechnung, technischen Messwerten und Anleitung zur Wiederholung](docs/praxistest.md).
 
+Für das Standardangebot ergibt das **Schätzszenario 3 Minuten 20 Sekunden Ersparnis** gegenüber einer Taschenrechner-Kalkulation. [Annahmen und Spanne](docs/praxistest.md#geschätzte-zeitersparnis-bei-der-kalkulation).
+
 ## Lokale Anwendung
 
 Node.js ab Version 24. Die Anwendung verwendet die mit Node.js ausgelieferte SQLite-Schnittstelle. Für den Start sind keine npm-Abhängigkeiten zu installieren.
