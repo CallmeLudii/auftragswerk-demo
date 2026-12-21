@@ -8,6 +8,8 @@ Auftragswerk ist ein Prototyp für das Malerhandwerk. Er verbindet Anfrage, Aufm
 
 [Live-Demo starten](https://callmeludii.github.io/auftragswerk-demo/#demo) · [Fallstudie lesen](docs/fallstudie.md) · [Praxistest und Messprotokoll](docs/praxistest.md) · [Lokal starten](docs/lokal-starten.md) · [API-Dokumentation](docs/api.md)
 
+[![Tests](https://github.com/CallmeLudii/auftragswerk-demo/actions/workflows/tests.yml/badge.svg)](https://github.com/CallmeLudii/auftragswerk-demo/actions/workflows/tests.yml)
+
 ## Einblick in die Live-Demo
 
 | Angebotskalkulation | Einsatzplanung |
@@ -70,3 +72,7 @@ npm run build:demo
 Für Teile der Tests wird Python 3 benötigt. Der zweite Befehl erzeugt das Browser-Modul neu, wenn sich die Angebotsberechnung ändert.
 
 **Projektstand:** Vorführbarer Prototyp für ein Gewerk. Die Demo verwendet erfundene Preise und Vorgänge. Ein Produktivbetrieb, die Anbindung an Buchhaltungssoftware und eine rechtsverbindliche Rechnungsstellung sind außerhalb des gezeigten Umfangs.
+
+## Nutzung
+
+Dieses Repository ist ein öffentliches Portfolio-Showcase. Für eigene Projektinhalte wird in diesem Stand keine Open-Source-Lizenz angeboten. Für Drittmaterial gelten dessen jeweilige Lizenz- und Nutzungshinweise.
